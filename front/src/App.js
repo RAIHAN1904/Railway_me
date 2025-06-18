@@ -3,6 +3,8 @@ import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import Home from './components/Home';
 import RegisterPage from './components/RegisterPage'; 
 
+// commnet added on app.js
+
 // comment
 export default function App() {
   return (
