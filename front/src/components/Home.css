@@ -1,0 +1,116 @@
+/* Home.css */
+
+.site-home {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+}
+
+.navbar {
+    background-color: white;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+    padding: 10px 50px;
+}
+
+.nav-container {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.brand {
+    font-size: 1.5rem;
+    font-weight: bold;
+    color: #d97b28;
+    text-decoration: none;
+}
+
+.nav-links {
+    list-style: none;
+    display: flex;
+    gap: 20px;
+}
+
+.nav-links a {
+    text-decoration: none;
+    color: #333;
+    font-weight: 500;
+}
+
+.main-content {
+    display: flex;
+    justify-content: space-around;
+    padding: 40px 20px;
+    flex: 1;
+}
+
+.search-section {
+    max-width: 400px;
+}
+
+.search-form {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+}
+
+.search-form input,
+.search-form select,
+.search-form button {
+    padding: 10px;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    font-size: 1rem;
+}
+
+.search-form button {
+    background-color: #93b7a7;
+    color: white;
+    border: none;
+    cursor: pointer;
+    transition: background-color 0.3s;
+}
+
+.search-form button:hover {
+    background-color: #7aa191;
+}
+
+.info-section {
+    text-align: center;
+}
+
+.info-section img {
+    max-width: 400px;
+}
+
+.highlight {
+    color: green;
+    font-weight: bold;
+}
+
+.payment-logos {
+    margin-top: 10px;
+}
+
+.payment-logos img {
+    height: 30px;
+    margin: 0 5px;
+}
+
+.footer {
+    background-color: #f8f8f8;
+    padding: 20px;
+    text-align: center;
+    font-size: 0.9rem;
+}
+
+.footer-links {
+    margin-top: 10px;
+}
+
+.footer-links a {
+    margin: 0 10px;
+    text-decoration: none;
+    color: #666;
+}
