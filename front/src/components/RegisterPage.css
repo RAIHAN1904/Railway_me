@@ -1,96 +1,185 @@
+html, body {
+    margin: 0;
+    padding: 0;
+    height: 100%;
+    overflow-y: auto;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background-color: #f0f2f5;
+    color: #333;
+}
+
+#root, .App {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    box-sizing: border-box;
+}
+
 .register-container {
-  max-width: 400px;
-  margin: 30px auto;
-  padding: 20px;
-  background: #f9f9f9;
-  border-radius: 12px;
-  box-shadow: 0 0 10px rgba(0,0,0,0.1);
+    max-width: 600px;
+    width: 100%;
+    padding: 25px;
+    background: #ffffff;
+    border-radius: 12px;
+    box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+    box-sizing: border-box;
+    border-top: 5px solid #00563f;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
 }
 
 h2 {
-  text-align: center;
-  margin-bottom: 10px;
+    text-align: center;
+    margin-bottom: 10px;
+    font-size: 2em;
+    color: #333;
 }
 
 .subtitle {
-  text-align: center;
-  color: #666;
-  margin-bottom: 20px;
+    text-align: center;
+    color: #777;
+    margin-bottom: 25px;
+    font-size: 1em;
+    font-style: italic;
 }
 
-form div {
-  margin-bottom: 15px;
+.register-container form {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-top: 10px;
+    margin-bottom: 10px;
 }
 
 label {
-  display: block;
-  margin-bottom: 5px;
-  font-weight: bold;
+    display: block;
+    margin-bottom: 5px;
+    font-weight: bold;
+    color: #555;
+    font-size: 0.95em;
 }
 
 input[type="text"],
 input[type="email"],
 input[type="password"],
 input[type="tel"] {
-  width: 100%;
-  padding: 8px 12px;
-  border: 1px solid #ccc;
-  border-radius: 8px;
-  box-sizing: border-box;
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid #ccc;
+    border-radius: 10px;
+    box-sizing: border-box;
+    font-size: 1em;
+    color: #333;
+    background-color: #fcfcfc;
+    transition: border-color 0.3s ease, box-shadow 0.3s ease;
+}
+
+input[type="text"]:focus,
+input[type="email"]:focus,
+input[type="password"]:focus,
+input[type="tel"]:focus {
+    border-color: #007bff;
+    box-shadow: 0 0 0 3px rgba(0, 123, 255, 0.25);
+    outline: none;
 }
 
 button[type="submit"] {
-  width: 100%;
-  padding: 10px;
-  background-color: #0073e6;
-  color: white;
-  border: none;
-  border-radius: 8px;
-  cursor: pointer;
+    width: 100%;
+    padding: 12px;
+    background-color: #007bff;
+    color: white;
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+    font-size: 1.1em;
+    font-weight: bold;
+    transition: background-color 0.3s ease, transform 0.2s ease, opacity 0.3s ease;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+}
+
+button[type="submit"]:hover:not(:disabled) {
+    background-color: #0056b3;
+    transform: translateY(-2px);
+}
+
+button[type="submit"]:active:not(:disabled) {
+    transform: translateY(0);
 }
 
 button[type="submit"]:disabled {
-  background-color: #999;
-  cursor: not-allowed;
+    background-color: #a0a0a0;
+    cursor: not-allowed;
+    opacity: 0.8;
 }
 
 .message-box {
-  padding: 10px;
-  margin-bottom: 15px;
-  border-radius: 8px;
-  position: relative;
+    padding: 12px 15px;
+    margin-bottom: 20px;
+    border-radius: 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.95em;
+    font-weight: 500;
 }
 
 .message-error {
-  background-color: #fdd;
-  color: #900;
+    background-color: #ffebee;
+    color: #d32f2f;
+    border: 1px solid #ef9a9a;
 }
 
 .message-success {
-  background-color: #dfd;
-  color: #060;
+    background-color: #e8f5e9;
+    color: #2e7d32;
+    border: 1px solid #a5d6a7;
 }
 
 .message-close-btn {
-  position: absolute;
-  right: 8px;
-  top: 8px;
-  background: none;
-  border: none;
-  font-size: 18px;
-  cursor: pointer;
-  color: inherit;
+    background: none;
+    border: none;
+    font-size: 1.2em;
+    cursor: pointer;
+    color: inherit;
+    margin-left: 10px;
+    padding: 0 5px;
 }
 
 .back-link {
-  text-align: center;
-  margin-top: 10px;
+    text-align: center;
+    margin-top: 20px;
+    color: #555;
+    font-size: 0.95em;
 }
 
 .back-link button {
-  background: none;
-  border: none;
-  color: #0073e6;
-  cursor: pointer;
-  text-decoration: underline;
+    background: none;
+    border: none;
+    color: #007bff;
+    cursor: pointer;
+    text-decoration: underline;
+    font-weight: bold;
+    font-size: 1em;
+    padding: 0;
+    transition: color 0.3s ease;
+}
+
+.back-link button:hover {
+    color: #0056b3;
+}
+
+@media (max-width: 600px) {
+    #root, .App {
+        padding: 10px;
+    }
+    .register-container {
+        padding: 20px;
+    }
+    h2 {
+        font-size: 1.8em;
+    }
 }

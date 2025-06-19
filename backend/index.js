@@ -1,95 +1,111 @@
-// index.js
 
 const express = require("express");
 const app = express();
 const cors = require("cors");
-const pool = require("./db");
+const pool = require("./db").default;
 const PORT = 8080;
+const bcrypt = require('bcryptjs');
 
-// middleware
 app.use(cors());
 app.use(express.json());
+
+const isValidEmail = (identifier) => {
+    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(identifier);
+};
+
+const isValidPhone = (identifier) => {
+    return /^01[0-9]{9}$/.test(identifier);
+};
+
+app.post("/login", async (req, res) => {
+    const { identifier, password } = req.body;
+    console.log(identifier, password);
+    let user = null;
+    let queryField = '';
+
+    try {
+        if(isValidPhone(identifier)) {
+            queryField = 'phone';
+            const result = await pool.query(
+                "SELECT * FROM passanger WHERE phone = $1",
+                [identifier]
+            );
+            user = result.rows[0];
+        } else if(isValidEmail(identifier)) {
+            queryField = 'email';
+            const result = await pool.query(
+                "SELECT * FROM passanger WHERE email = $1",
+                [identifier]
+            );
+            user = result.rows[0];
+        } else {
+            return res.status(400).json({ message: "Invalid email or phone number format." });
+        }
+
+        if (!user) {
+            return res.status(401).json({ message: "Invalid credentials." });
+        }
+
+        const isMatch = await bcrypt.compare(password, user.password);
+        console.log(isMatch);
+
+        if(!isMatch) {
+            return res.status(401).json({ message: "Invalid credentials." });
+        }
+
+        res.status(200).json({
+            message: "Login successful!",
+            user: {
+                id: user.id,
+                firstName: user.first_name,
+                lastName: user.last_name,
+                email: user.email,
+                phone: user.phone
+            }
+        });
+    } catch (err) {
+        console.error("Error during login:", err);
+        res.status(500).json({ message: "Internal Server Error." });
+    }
+});
 
 app.post("/register", async (req, res) => {
     const { firstName, lastName, email, phone, password } = req.body;
 
-    console.log("Received registration data:");
-    console.log("First Name:", firstName);
-    console.log("Last Name:", lastName);
-    console.log("Email:", email);
-    console.log("Phone:", phone);
-    console.log("Password:", password);
-
-    // Hardcoded OK response
-    res.status(200).json({ message: "ok" });
-});
-
-// adding todo, in the database:
-app.post("/todos", async(req, res) => {
-    {
-        try {
-            console.log(req.body);
-            const description = req.body.description;
-            // alternative syn:
-            // const { description } = req.body;
-
-            const newQuery = await pool.query (
-                "INSERT INTO todo (description) VALUES ($1) RETURNING *", [description]
-            );
-            // INSERT INTO todo (description) -> DOES QUERY, $1 IS placeholder,
-            // returning * for sending the response back to user/client
-
-            // we could have done await pool.query, but we did like this in case we need to print whether
-            // we succeded, we can print newQuery.rows, and we will be able to see affected rows.
-
-            res.json(newQuery.rows[0]); // Sends inserted row back to Postman/client
-
-
-        } catch (err) {
-            console.log(err.body);
+    try {
+        const mobileExists = await pool.query(
+            "SELECT * FROM passanger WHERE email = $1",
+            [phone]
+        );
+        if(mobileExists.rows.length > 0) {
+            return res.status(400).json({ message: "Mobile Number already in use"});
         }
-    }
-});
 
-// get a todo: 
-app.get("/todos/:id", async(req, res) => {
-    {
-        try {
-            const result = await executePython('sum.py', [5, 2]);
-            res.json({ result: result });
-        } catch (err) {
-            res.status(500).json({ error: err.toString() });
+        const emailExists = await pool.query(
+            "SELECT * FROM passanger WHERE email = $1",
+            [email]
+        );
+        if(emailExists.rows.length > 0) {
+            return res.status(400).json({ message: "Email already in use"});
         }
-    }
-});
 
-// update a todo:
-app.put("/todos/:id", async (req, res) => {
-    {
-        try {
-            const id = req.params.id;
-            const desc = req.body.description;
+        const salt = await bcrypt.genSalt(10);
+        const hashedPassword = await bcrypt.hash(password, salt);
 
-            // req param can be only one. if multiple then they are nested in the address bar like this
-            // GET/user/42/post/99
-            // app.get("/user/:userId/post/:postId", (req, res) => {
-            //     console.log(req.params);
-            // });
+        // Insert new user
+        const newUser = await pool.query(
+            "INSERT INTO passanger (first_name, last_name, email, phone, password) VALUES ($1, $2, $3, $4, $5) RETURNING *",
+            [firstName, lastName, email, phone, hashedPassword]
+        );
 
-            const updateTodo = await pool.query (
-                "UPDATE todo SET description = $1 WHERE todo_id = $2", [desc, id]
-            );
-
-            res.json("Todo was updated");
-
-        } catch (err) {
-            console.log(err.body);
-        }
+        res.status(200).json({ message: "User registered successfully", user: newUser.rows[0] });
+    } catch (err) {
+        console.error("Error inserting user:", err);
+        res.status(500).json({ message: "Internal Server Error" });
     }
 });
 
 
-// you can also add, delete, view_all etc. these are all called routes of the app, you can overload routes, but can't override.
 
 app.listen(PORT, () => {
     console.log(`Server started at port ${PORT}`);
