@@ -45,6 +45,10 @@ export default function RegisterPage({ onBack }) {
     }
   };
 
+  const handleLoginClick = () => {
+    navigate('/login');
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
 
@@ -84,10 +88,11 @@ export default function RegisterPage({ onBack }) {
         const errorText = await res.text();
         try {
           const errorJson = JSON.parse(errorText);
-          throw new Error(errorJson.message || 'Registration failed');
+          setError(errorJson.message);
         } catch {
-          throw new Error(errorText || 'Registration failed');
+          setError("Something went wrong, please try again later");
         }
+        return;
       }
 
       setSuccess('Registration successful! Please confirm your email :)');
@@ -225,7 +230,7 @@ export default function RegisterPage({ onBack }) {
 
       <p className="back-link">
         Already have an account?{' '}
-        <button onClick={onBack} type="button">
+        <button onClick={handleLoginClick} type="button">
           Log in here
         </button>
       </p>

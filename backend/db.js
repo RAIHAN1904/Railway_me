@@ -1,13 +1,11 @@
-// db.js
-
-import { Pool } from "pg";
+import { Pool } from 'pg';
 
 const pool = new Pool({
-    user: "postgres",
-    password: "postgres",
-    host: "localhost",
-    port: "5432",
-    database: "perntodo"
+  user: 'postgres',
+  host: 'localhost',
+  database: 'railway',
+  password: 'postgres', // << The password you are testing
+  port: 5432,
 });
 
 export default pool;

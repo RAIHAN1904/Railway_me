@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom'; // ⭐️ For navigation
-import { Link } from 'react-router-dom'; // ⭐️ Added Link import
-// import axios from 'axios'; // ⭐️ Axios for server request (currently not used)
+// import { useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import './Home.css';
 import bkashLogo from '../icons/bkashLogo.png';
 import nagadLogo from '../icons/nagadLogo.png';
@@ -11,9 +10,9 @@ import visaLogo from '../icons/visaLogo.png';
 import masterCardLogo from '../icons/masterCardLogo.png';
 
 const Home = () => {
-    const navigate = useNavigate(); // ⭐️ useNavigate hook for routing
+    // const navigate = useNavigate(); 
+    const [error, setError] = useState('');
 
-    // ⭐️ State to handle form data
     const [formData, setFormData] = useState({
         fromStation: '',
         toStation: '',
@@ -21,7 +20,6 @@ const Home = () => {
         travelClass: ''
     });
 
-    // ⭐️ Handles input changes and updates state
     const handleChange = (e) => {
         const { name, value } = e.target;
         setFormData(prevState => ({
@@ -30,32 +28,34 @@ const Home = () => {
         }));
     };
 
-    // ⭐️ Handles form submission - redirect to /select-ticket with mock data
     const handleSubmit = async (e) => {
         e.preventDefault();
+        setError('');
 
-        // Mock train data based on form inputs
-        const mockTrainData = [
-            {
-                name: 'Train A',
-                from: formData.fromStation,
-                to: formData.toStation,
-                date: formData.dateOfJourney,
-                travelClass: formData.travelClass,
-                price: 500,
-            },
-            {
-                name: 'Train B',
-                from: formData.fromStation,
-                to: formData.toStation,
-                date: formData.dateOfJourney,
-                travelClass: formData.travelClass,
-                price: 700,
-            }
-        ];
+        if(!formData.fromStation || !formData.toStation || !formData.dateOfJourney || !formData.travelClass) {
+            setError('Please fill out all fields');
+            return;
+        }
 
-        // Navigate to /select-ticket page with mock data as state
-        navigate('/SelectTicket', { state: { data: mockTrainData } });
+        try {
+            const response = await fetch('http://localhost:8080/search-train', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json'},
+                body: JSON.stringify ({
+                    source_station: formData.fromStation,
+                    destination_station: formData.toStation,
+                    journey_date: formData.dateOfJourney,
+                    ticket_class: formData.travelClass
+                }),
+            });
+
+
+            const text = await response.text();
+            localStorage.setItem('search-train', JSON.stringify(text));
+            setError(text.message);
+        } catch (err) {
+            setError(err);
+        }
     };
 
     return (
@@ -65,11 +65,11 @@ const Home = () => {
                 <nav className="nav-container">
                     <a href="/" className="brand">Bangladesh Railway</a>
                     <ul className="nav-links">
-                        <li><Link to="/">Home</Link></li> {/* ⭐️ Replaced <a> with <Link> */}
-                        <li><Link to="/">Login</Link></li> {/* ⭐️ Future fix: this can later go to '/login' */}
-                        <li><Link to="/register">Register</Link></li> {/* ⭐️ Replaced <a> with <Link> to /register */}
-                        <li><Link to="/">Train Information</Link></li> {/* ⭐️ Replaced <a> */}
-                        <li><Link to="/">Contact Us</Link></li> {/* ⭐️ Replaced <a> */}
+                        <li><Link to="/">Home</Link></li> 
+                        <li><Link to="/login">Login</Link></li> 
+                        <li><Link to="/register">Register</Link></li> 
+                        <li><Link to="/">Train Information</Link></li> 
+                        <li><Link to="/">Contact Us</Link></li> 
                     </ul>
                 </nav>
             </header>
@@ -79,7 +79,8 @@ const Home = () => {
                 <section className="search-section">
                     <h2>Search Trains</h2>
 
-                    {/* ⭐️ Search form with controlled inputs */}
+                    {error && <p className="error-message">{error}</p>}
+
                     <form className="search-form" onSubmit={handleSubmit}>
                         <input
                             type="text"
@@ -111,9 +112,9 @@ const Home = () => {
                             required
                         >
                             <option value="">Choose a Class</option>
-                            <option value="Shovon">Shovon</option>
+                            <option value="Shovon_Chair">Shovon_Chair</option>
                             <option value="Snigdha">Snigdha</option>
-                            <option value="AC">AC</option>
+                            <option value="AC_B">AC_B</option>
                         </select>
                         <button type="submit">Search Trains</button>
                     </form>
