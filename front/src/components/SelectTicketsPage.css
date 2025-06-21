@@ -1,0 +1,88 @@
+.tickets-page {
+  max-width: 600px;
+  margin: 20px auto;
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+}
+
+h1 {
+  text-align: center;
+  color: #333;
+  margin-bottom: 20px;
+}
+
+.train-card {
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  margin-bottom: 15px;
+  overflow: hidden;
+  box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+  background-color: #fafafa;
+  transition: 0.3s ease;
+}
+
+.train-card:hover {
+  box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+}
+
+.train-header {
+  background-color: #4a90e2;
+  color: white;
+  padding: 12px 16px;
+  font-size: 18px;
+  font-weight: bold;
+  cursor: pointer;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.ticket-list {
+  padding: 10px 16px;
+}
+
+.ticket-card {
+  display: flex;
+  align-items: center;
+  border: 1px solid #ddd;
+  border-radius: 6px;
+  padding: 10px;
+  margin-bottom: 10px;
+  background-color: white;
+  transition: background 0.2s;
+}
+
+.ticket-card:hover {
+  background-color: #f5faff;
+}
+
+.ticket-info {
+  margin-left: 10px;
+}
+
+.ticket-info p {
+  margin: 4px 0;
+}
+
+.buy-button {
+  display: block;
+  width: 100%;
+  padding: 12px;
+  background-color: #28a745;
+  border: none;
+  border-radius: 6px;
+  color: white;
+  font-size: 16px;
+  font-weight: bold;
+  margin-top: 20px;
+  cursor: pointer;
+  transition: background 0.3s;
+}
+
+.buy-button:disabled {
+  background-color: #94d3a2;
+  cursor: not-allowed;
+}
+
+.buy-button:hover:not(:disabled) {
+  background-color: #218838;
+}
