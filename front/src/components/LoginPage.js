@@ -82,7 +82,7 @@ export default function LoginPage() {
         <h2>Welcome Aboard!</h2> {/* Changed title for theme */}
         <p className="subtitle">Login to Bangladesh Railway Ticketing</p> {/* New subtitle */}
 
-        {error && <p className="error-message">{error}</p>} {/* Moved error message for better placement */}
+        {error && <p className="error-message">{error}</p>}
 
         <form onSubmit={handleSubmit}>
           <div className="input-group"> {/* Added for better input styling */}

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+// import { useNavigate } from 'react-router-dom';
 import { Link } from 'react-router-dom';
 import './Home.css';
 import bkashLogo from '../icons/bkashLogo.png';
@@ -10,7 +10,8 @@ import visaLogo from '../icons/visaLogo.png';
 import masterCardLogo from '../icons/masterCardLogo.png';
 
 const Home = () => {
-    const navigate = useNavigate(); 
+    // const navigate = useNavigate(); 
+    const [error, setError] = useState('');
 
     const [formData, setFormData] = useState({
         fromStation: '',
@@ -29,28 +30,32 @@ const Home = () => {
 
     const handleSubmit = async (e) => {
         e.preventDefault();
+        setError('');
 
-        // Mock train data based on form inputs
-        const mockTrainData = [
-            {
-                name: 'Train A',
-                from: formData.fromStation,
-                to: formData.toStation,
-                date: formData.dateOfJourney,
-                travelClass: formData.travelClass,
-                price: 500,
-            },
-            {
-                name: 'Train B',
-                from: formData.fromStation,
-                to: formData.toStation,
-                date: formData.dateOfJourney,
-                travelClass: formData.travelClass,
-                price: 700,
-            }
-        ];
+        if(!formData.fromStation || !formData.toStation || !formData.dateOfJourney || !formData.travelClass) {
+            setError('Please fill out all fields');
+            return;
+        }
 
-        navigate('/SelectTicket', { state: { data: mockTrainData } });
+        try {
+            const response = await fetch('http://localhost:8080/search-train', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json'},
+                body: JSON.stringify ({
+                    source_station: formData.fromStation,
+                    destination_station: formData.toStation,
+                    journey_date: formData.dateOfJourney,
+                    ticket_class: formData.travelClass
+                }),
+            });
+
+
+            const text = await response.text();
+            localStorage.setItem('search-train', JSON.stringify(text));
+            setError(text.message);
+        } catch (err) {
+            setError(err);
+        }
     };
 
     return (
@@ -73,6 +78,8 @@ const Home = () => {
             <main className="main-content">
                 <section className="search-section">
                     <h2>Search Trains</h2>
+
+                    {error && <p className="error-message">{error}</p>}
 
                     <form className="search-form" onSubmit={handleSubmit}>
                         <input
@@ -105,9 +112,9 @@ const Home = () => {
                             required
                         >
                             <option value="">Choose a Class</option>
-                            <option value="Shovon">Shovon</option>
+                            <option value="Shovon_Chair">Shovon_Chair</option>
                             <option value="Snigdha">Snigdha</option>
-                            <option value="AC">AC</option>
+                            <option value="AC_B">AC_B</option>
                         </select>
                         <button type="submit">Search Trains</button>
                     </form>
