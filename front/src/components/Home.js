@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-// import { useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { Link } from 'react-router-dom';
 import './Home.css';
 import bkashLogo from '../icons/bkashLogo.png';
@@ -10,7 +10,7 @@ import visaLogo from '../icons/visaLogo.png';
 import masterCardLogo from '../icons/masterCardLogo.png';
 
 const Home = () => {
-    // const navigate = useNavigate(); 
+    const navigate = useNavigate(); 
     const [error, setError] = useState('');
 
     const [formData, setFormData] = useState({
@@ -49,10 +49,13 @@ const Home = () => {
                 }),
             });
 
-
-            const text = await response.text();
-            localStorage.setItem('search-train', JSON.stringify(text));
-            setError(text.message);
+            const data = await response.json();
+            setError(data.message);
+            console.log(data); 
+            console.log(data.message);
+            setTimeout(() => {
+                navigate('/select-tickets', { state: { tickets: data.tickets } });
+            }, 1000);
         } catch (err) {
             setError(err);
         }
