@@ -38,7 +38,7 @@ const Home = () => {
         }
 
         try {
-            const response = await fetch('http://localhost:8080/search-train', {
+            const response = await fetch('http://localhost:8080/service/search', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json'},
                 body: JSON.stringify ({

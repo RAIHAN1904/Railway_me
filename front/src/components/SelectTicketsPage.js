@@ -40,7 +40,7 @@ const SelectTicketsPage = () => {
     }
 
     try {
-        const response = await fetch('http://localhost:8080/buy-tickets', {
+        const response = await fetch('http://localhost:8080/service/buy', {
             method: 'POST',
             headers: { 'content-type': 'application/json'},
             body: JSON.stringify ({
