@@ -15,6 +15,8 @@ CREATE TABLE passengers (
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
+select * from passengers;
+
 
 -- Admin table
 CREATE TABLE admins (
