@@ -3,8 +3,6 @@
 CREATE DATABASE railway;
 
 
--- passenger table
--- passengers will be auto inserted through registration:
 CREATE TABLE passengers (
     passenger_id SERIAL PRIMARY KEY,
     first_name TEXT NOT NULL,
@@ -18,7 +16,6 @@ CREATE TABLE passengers (
 select * from passengers;
 
 
--- Admin table
 CREATE TABLE admins (
     admin_id SERIAL PRIMARY KEY,
     first_name text NOT NULL,
@@ -31,7 +28,6 @@ insert into admins (first_name, last_name, email, phone, password) values
 ('sanjoy', 'kumar', 'kumarsanjoy.shuvo@gmail.com', '01521749667', '$2b$10$in7R3ADq9VBvmwORqk4GEOGlfWY0w5Ll7sf0jOTjFzR0BTy0qcYP2');
 
 
--- Station table
 CREATE TABLE stations (
     station_id SERIAL PRIMARY KEY,
     name TEXT NOT NULL UNIQUE
@@ -59,7 +55,6 @@ insert into stations (name) values
 select * from stations;
 
 
--- Train Table     
 CREATE TABLE trains (
     train_id SERIAL PRIMARY KEY,
     name TEXT NOT NULL,
@@ -79,7 +74,6 @@ insert into trains(train_id, name, admin_id, source_id, destination_id, stop_seq
 (806, 'CHILAHATI EXPRESS', 1, 1, 18, '{1, 9, 18}', 'chilahati to dhaka');
 
 
--- Route table
 CREATE TABLE routes (
     route_id SERIAL PRIMARY KEY,
     source_Id INT,
@@ -98,8 +92,6 @@ INSERT into routes (source_id, destination_id, s_chair, snigdha, ac_b) values
 
 select * from routes;
 
-
--- TrainSchedule table
 CREATE TABLE schedules (
     schedule_id SERIAL PRIMARY KEY,
     station_id INT,
@@ -129,11 +121,8 @@ INSERT INTO schedules(station_id, train_id, arrival_time, departure_time) VALUES
 (9,  806, '10:00:00', '10:10:00'),
 (18, 806, '13:00:00', '13:10:00');
 
-
 select * from schedules;
 
-
--- Coach table
 CREATE TABLE coaches (
     coach_id SERIAL PRIMARY KEY,
     train_id INT,
@@ -164,7 +153,6 @@ INSERT INTO coaches(coach_id, train_id, admin_id, capacity, class) VALUES
 drop table coaches;
 select * from coaches;
 
--- Seat table
 CREATE TABLE seats (
     seat_id SERIAL PRIMARY KEY,
     coach_id INT,
@@ -177,10 +165,6 @@ CREATE TABLE seats (
     FOREIGN KEY (source_id) REFERENCES stations(station_id),
     FOREIGN KEY (destination_id) REFERENCES stations(station_id)
 );
-
-select * from seats;
-drop table seats;
-
 
 -- Insert data for NILSAGAR EXPRESS (train_id 766, coach_id 1004 - AC_B)
 -- 1 ticket fragmented: Chilahati (1) to Natore (12), and Natore (12) to Dhaka (18)

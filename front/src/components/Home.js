@@ -51,10 +51,8 @@ const Home = () => {
 
             const data = await response.json();
             setError(data.message);
-            console.log(data); 
-            console.log(data.message);
             setTimeout(() => {
-                navigate('/select-tickets', { state: { tickets: data.tickets } });
+                navigate('/select-tickets', { state: { tickets: data.seats } });
             }, 1000);
         } catch (err) {
             setError(err);

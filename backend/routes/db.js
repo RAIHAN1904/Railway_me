@@ -3,7 +3,7 @@ import { Pool } from 'pg';
 const pool = new Pool({
   user: 'postgres',
   host: 'localhost',
-  database: 'railway',
+  database: 'sanjoy',
   password: 'postgres',
   port: 5432
 

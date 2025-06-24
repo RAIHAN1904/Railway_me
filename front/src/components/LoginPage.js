@@ -26,7 +26,7 @@ export default function LoginPage() {
     }
 
     try {
-      const response = await fetch('http://localhost:8080/login', {
+      const response = await fetch('http://localhost:8080/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -49,11 +49,11 @@ export default function LoginPage() {
 
       try {
         const responseData = JSON.parse(text); 
-        const passengerId = responseData.user ? responseData.user.id : null;
+        const passengerId = responseData.user ? responseData.user.passenger_id : null;
 
         if (passengerId) {
-            localStorage.setItem('passengerId', passengerId);
-            console.log('Passenger ID stored:', passengerId);
+          localStorage.setItem('passengerId', passengerId);
+          console.log('Passenger ID stored:', passengerId);
         }
 
         setError(`Login Success! ID: ${passengerId || 'N/A'}`);

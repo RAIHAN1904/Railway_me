@@ -23,6 +23,7 @@ const verifyToken = (req, res, next) => {
 router.post('/login', async (req, res) => {
     const { identifier, password } = req.body;
     let user = null, queryField = '';
+    console.log(identifier);
 
     try {
         if(isValidPhone(identifier)) {
@@ -48,15 +49,14 @@ router.post('/login', async (req, res) => {
         }
 
         const isMatch = await bcrypt.compare(password, user.password);
-
         if(!isMatch) {
             return res.status(401).json({ message: "Invalid credentials." });
         }
 
         const SECRET_KEY = process.env.JWT_SECRET_KEY;
         const jwtToken = jwt.sign({ id: user.passenger_id, username: user.first_name }, SECRET_KEY, { expiresIn: '1h' });
-
-        return res.status(200).json({ message: "Login Successful", token: jwtToken });
+        
+        return res.status(200).json({ message: "Login Successful", passenger_id: user.passenger_id, token: jwtToken });
     } catch (err) {
         console.error("Error during login:", err);
         return res.status(500).json({ message: "Internal Server Error." });
@@ -69,7 +69,7 @@ router.post("/signup", async (req, res) => {
 
     try {
         const mobileExists = await pool.query(
-            "SELECT * FROM passengers WHERE email = $1",
+            "SELECT * FROM passengers WHERE phone = $1",
             [phone]
         );
         if(mobileExists.rows.length > 0) {
@@ -87,12 +87,10 @@ router.post("/signup", async (req, res) => {
         const salt = await bcrypt.genSalt(10);
         const hashedPassword = await bcrypt.hash(password, salt);
 
-        // const newUser = await pool.query(
-        //     "INSERT INTO passengers (first_name, last_name, email, phone, password) VALUES ($1, $2, $3, $4, $5) RETURNING *",
-        //     [firstName, lastName, email, phone, hashedPassword]
-        // );
-
-        // res.status(200).json({ message: "User registered successfully", user: newUser.rows[0] });
+        const newUser = await pool.query(
+            "INSERT INTO passengers (first_name, last_name, email, phone, password) VALUES ($1, $2, $3, $4, $5) RETURNING *",
+            [firstName, lastName, email, phone, hashedPassword]
+        );
         res.status(200).json({ message: "User registered successfully"});
     } catch (err) {
         console.error("Error inserting user:", err);
