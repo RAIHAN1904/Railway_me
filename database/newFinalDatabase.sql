@@ -11,6 +11,11 @@ CREATE TABLE passengers (
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
+insert into passengers (first_name, last_name, email, phone, password) values 
+('sanjoy', 'kumar', 'kumarsanjoy.shuvo@gmail.com', '01521749667', '$2b$10$in7R3ADq9VBvmwORqk4GEOGlfWY0w5Ll7sf0jOTjFzR0BTy0qcYP2');
+
+
+
 
 
 CREATE TABLE admins (
@@ -5137,9 +5142,9 @@ END;
 $$ LANGUAGE plpgsql;
 
 
+select * from seat_bookings;
 
-
--- Function to check seat availability for a route on a specific date
+-- Simplified and more reliable seat availability check
 CREATE OR REPLACE FUNCTION check_seat_availability(
     p_seat_id INT,
     p_route_id INT,
@@ -5147,46 +5152,29 @@ CREATE OR REPLACE FUNCTION check_seat_availability(
 ) RETURNS BOOLEAN AS $$
 DECLARE
     is_available BOOLEAN := true;
-    source_station INT;
-    dest_station INT;
-    train_id_val INT;
 BEGIN
-    -- Get route details
-    SELECT source_id, destination_id INTO source_station, dest_station
-    FROM routes WHERE route_id = p_route_id;
-    
-    -- Get train_id for the seat
-    SELECT t.train_id INTO train_id_val
-    FROM seats s 
-    JOIN coaches c ON s.coach_id = c.coach_id
-    JOIN trains t ON c.train_id = t.train_id
-    WHERE s.seat_id = p_seat_id;
-    
-    -- Check if seat is already booked for any overlapping route on the same date
-    -- Simple overlap check: if any booking exists for this seat on this date
-    -- for routes that share stations with the requested route
+    -- Simple check: if seat is booked for the same date, it's not available
+    -- This prevents double booking of the same seat on the same day
     SELECT CASE WHEN COUNT(*) > 0 THEN false ELSE true END INTO is_available
     FROM seat_bookings sb
-    JOIN routes r ON sb.route_id = r.route_id
     WHERE sb.seat_id = p_seat_id 
     AND sb.travel_date = p_travel_date
-    AND sb.booking_status = 'CONFIRMED'
-    AND (
-        -- Check for route conflicts (overlapping segments)
-        (r.source_id = source_station AND r.destination_id = dest_station) OR
-        (r.source_id <= source_station AND r.destination_id > source_station) OR
-        (r.source_id < dest_station AND r.destination_id >= dest_station) OR
-        (r.source_id >= source_station AND r.destination_id <= dest_station)
-    );
+    AND sb.route_id = p_route_id
+    AND sb.booking_status = 'CONFIRMED';
     
     RETURN is_available;
 END;
 $$ LANGUAGE plpgsql;
 
+select * from seat_bookings;
+SELECT s.*
+FROM seats s
+WHERE check_seat_availability(s.seat_id, 587, '2025-07-01') limit 1510;
+
+SELECT *
+from search_all_seats_with_status(587, '2025-07-01', 'ac_b') limit 1510;
 
 
-
--- Function to search available seats for a route
 CREATE OR REPLACE FUNCTION search_available_seats(
     p_route_id INT,
     p_travel_date DATE,
@@ -5198,8 +5186,9 @@ CREATE OR REPLACE FUNCTION search_available_seats(
     coach_type VARCHAR,
     price DECIMAL,
     is_window BOOLEAN,
-    train_id int,
-    train_name text
+    train_id INT,
+    train_name TEXT,
+    is_booked BOOLEAN
 ) AS $$
 BEGIN
     RETURN QUERY
@@ -5211,7 +5200,8 @@ BEGIN
         get_seat_price(p_route_id, c.coach_type) as price,
         s.is_window,
         t.train_id,
-        t.name as train_name
+        t.name as train_name,
+        NOT check_seat_availability(s.seat_id, p_route_id, p_travel_date) as is_booked
     FROM routes r
     JOIN trains t ON (t.source_id = r.source_id AND t.destination_id = r.destination_id)
     JOIN coaches c ON t.train_id = c.train_id
@@ -5219,51 +5209,106 @@ BEGIN
     WHERE r.route_id = p_route_id
     AND (p_seat_class IS NULL OR c.coach_type = p_seat_class)
     AND get_seat_price(p_route_id, c.coach_type) > 0 -- Only show classes with valid pricing
-    AND check_seat_availability(s.seat_id, p_route_id, p_travel_date)
+    AND check_seat_availability(s.seat_id, p_route_id, p_travel_date) -- Only available seats
     ORDER BY s.seat_id, c.coach_number, s.seat_number; 
 END;
 $$ LANGUAGE plpgsql;
 
-select * from routes limit 100000;
-select * from stations;
--- Updated Function to book a seat
-CREATE OR REPLACE FUNCTION book_seat(
-    p_seat_id INT,
+
+
+
+
+-- Alternative: Show ALL seats with booking status (if you want to show booked seats too)
+CREATE OR REPLACE FUNCTION search_all_seats_with_status(
     p_route_id INT,
     p_travel_date DATE,
-    p_passenger_id INT
-) RETURNS INT AS $$
-DECLARE
-    booking_id_val INT;
-    fare DECIMAL;
-    coach_type_val VARCHAR;
+    p_seat_class VARCHAR DEFAULT NULL 
+) RETURNS TABLE (
+    seat_id INT,
+    coach_number VARCHAR,
+    seat_number VARCHAR,
+    coach_type VARCHAR,
+    price DECIMAL,
+    is_window BOOLEAN,
+    train_id INT,
+    train_name TEXT,
+    is_booked BOOLEAN
+) AS $$
 BEGIN
-    -- Check if seat is available
-    IF NOT check_seat_availability(p_seat_id, p_route_id, p_travel_date) THEN
-        RAISE EXCEPTION 'Seat is not available for the selected route and date';
-    END IF;
-
-    -- Get coach type and calculate fare
-    SELECT c.coach_type INTO coach_type_val
-    FROM seats s
-    JOIN coaches c ON s.coach_id = c.coach_id
-    WHERE s.seat_id = p_seat_id;
-
-    fare := get_seat_price(p_route_id, coach_type_val);
-
-    -- Create booking record
-    INSERT INTO seat_bookings (
-        seat_id, route_id, travel_date,
-        passenger_id, fare_paid
-    ) VALUES (
-        p_seat_id, p_route_id, p_travel_date,
-        p_passenger_id, fare
-    ) RETURNING booking_id INTO booking_id_val;
-
-    RETURN booking_id_val;
+    RETURN QUERY
+    SELECT DISTINCT ON (s.seat_id)
+        s.seat_id,
+        c.coach_number,
+        s.seat_number,
+        c.coach_type,
+        get_seat_price(p_route_id, c.coach_type) as price,
+        s.is_window,
+        t.train_id,
+        t.name as train_name,
+        NOT check_seat_availability(s.seat_id, p_route_id, p_travel_date) as is_booked
+    FROM routes r
+    JOIN trains t ON (t.source_id = r.source_id AND t.destination_id = r.destination_id)
+    JOIN coaches c ON t.train_id = c.train_id
+    JOIN seats s ON c.coach_id = s.coach_id
+    WHERE r.route_id = p_route_id
+    AND (p_seat_class IS NULL OR c.coach_type = p_seat_class)
+    AND get_seat_price(p_route_id, c.coach_type) > 0 -- Only show classes with valid pricing
+    ORDER BY s.seat_id, c.coach_number, s.seat_number; 
 END;
 $$ LANGUAGE plpgsql;
 
+
+
+
+select * from routes limit 100000;
+select * from stations;
+
+select * from seat_bookings;
+
+
+CREATE OR REPLACE FUNCTION book_multiple_seats_for_passenger(
+    p_seat_ids INT[],           -- array of seat IDs
+    p_route_id INT,
+    p_travel_date DATE,
+    p_passenger_id INT
+) RETURNS SETOF seat_bookings AS $$
+DECLARE
+    booking_record seat_bookings%ROWTYPE;
+    fare DECIMAL;
+    coach_type_val VARCHAR;
+    current_seat_id INT;
+BEGIN
+    FOREACH current_seat_id IN ARRAY p_seat_ids
+    LOOP
+        -- Check if seat is available
+        IF NOT check_seat_availability(current_seat_id, p_route_id, p_travel_date) THEN
+            RAISE EXCEPTION 'Seat % is not available for the selected route and date', current_seat_id;
+        END IF;
+
+        -- Get coach type and calculate fare
+        SELECT c.coach_type INTO coach_type_val
+        FROM seats s
+        JOIN coaches c ON s.coach_id = c.coach_id
+        WHERE s.seat_id = current_seat_id;
+
+        fare := get_seat_price(p_route_id, coach_type_val);
+
+        -- Insert booking
+        INSERT INTO seat_bookings (
+            seat_id, route_id, travel_date,
+            passenger_id, fare_paid
+        ) VALUES (
+            current_seat_id, p_route_id, p_travel_date,
+            p_passenger_id, fare
+        )
+        RETURNING * INTO booking_record;
+
+        -- Return the inserted record
+        RETURN NEXT booking_record;
+    END LOOP;
+    RETURN;
+END;
+$$ LANGUAGE plpgsql;
 
 
 
@@ -5275,3 +5320,5 @@ CREATE INDEX idx_coaches_train ON coaches(train_id);
 CREATE INDEX idx_seats_coach ON seats(coach_id);
 
 SELECT * FROM search_available_seats(587, '2025-01-15', 's_chair');
+select * from passengers;
+select * from seat_bookings;

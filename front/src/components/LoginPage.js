@@ -49,14 +49,14 @@ export default function LoginPage() {
 
       try {
         const responseData = JSON.parse(text); 
-        const passengerId = responseData.user ? responseData.user.passenger_id : null;
+        const passenger_id = responseData.passenger_id || null;
 
-        if (passengerId) {
-          localStorage.setItem('passengerId', passengerId);
-          console.log('Passenger ID stored:', passengerId);
+        if (passenger_id) {
+          localStorage.setItem('passenger_id', passenger_id);
+          console.log('Passenger ID stored:', passenger_id);
         }
 
-        setError(`Login Success! ID: ${passengerId || 'N/A'}`);
+        setError(`Login Success! ID: ${passenger_id || 'N/A'}`);
 
         setTimeout(() => {
           navigate('/');

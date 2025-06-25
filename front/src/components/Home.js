@@ -50,6 +50,12 @@ const Home = () => {
             });
 
             const data = await response.json();
+            localStorage.setItem('route_id', data.route_id);
+            localStorage.setItem('journey_date', data.journey_date);
+            // localStorage.setItem('passenger_id', data.passenger_id);
+
+            console.log(localStorage.getItem('route_id'), localStorage.getItem('journey_date'));
+
             setError(data.message);
             setTimeout(() => {
                 navigate('/select-tickets', { state: { tickets: data.seats } });

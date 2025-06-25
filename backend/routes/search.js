@@ -16,6 +16,7 @@ function generateRandId() {
 }
 router.post('/buy/confirmed', async (req, res) => {
   const { val_id } = req.body;
+  console.log('confirm hit');
   try {
     const response = await axios.get(
       `https://sandbox.sslcommerz.com/validator/api/validationserverAPI.php`,
@@ -33,12 +34,24 @@ router.post('/buy/confirmed', async (req, res) => {
     const paymentData = response.data;
 
     if (paymentData.status === 'VALID') {
-      console.log(paymentData.passenger_id);
-      console.log(paymentData.route_id);
-      console.log(paymentData.journey_date);
-      console.log(paymentData.seats);
-      // update seats availability here
-      return res.send('Payment confirmed and seats booked successfully!');
+      
+      console.log('valid hit');
+      const passenger_id = paymentData.value_a;  // Changed from paymentData.passenger_id
+      const route_id = paymentData.value_b;      // Changed from paymentData.route_id  
+      const journey_date = paymentData.value_c;
+      const seat_string = paymentData.value_d;
+      console.log(seat_string);
+
+      const seat_ids = seat_string.split(' ').map(Number);
+      console.log(seat_ids);
+
+      const data = await pool.query(
+        `select * from book_multiple_seats_for_passenger($1::int[], $2::int, $3::date, $4::int)`,
+        [seat_ids, route_id, journey_date, passenger_id]
+      );
+      console.log(data.rows);
+      // return res.send('Payment confirmed and seats booked successfully!');
+      return res.status(200).json({ message: 'tickets booked', tickets: data.rows[0] });
     } else {
       return res.status(400).send('Payment validation failed');
     }
@@ -50,12 +63,18 @@ router.post('/buy/confirmed', async (req, res) => {
 });
 
 
-async function getSSLCommerzLink(passengerId, price, description, seats, route_id, journey_date) {
+async function getSSLCommerzLink(passenger_id, price, seats, route_id, journey_date) {
   const passengerData = await pool.query(
     `select * from get_passenger_details($1)`,
-    [passengerId]
+    [passenger_id]
   )
-  const passenger = passengerData.rows[0];
+  const passenger = passengerData.rows[0];    
+  let seat_string = '';
+  for (const seat of seats) {
+    seat_string = seat_string.concat(seat.seat_id);
+    seat_string = seat_string.concat(' ');
+  }
+
   const data = {
     total_amount: price,
     currency: 'BDT',
@@ -65,7 +84,7 @@ async function getSSLCommerzLink(passengerId, price, description, seats, route_i
     cancel_url: 'http://localhost:8080/',
     ipn_url: 'http://localhost:8080/',
     shipping_method: 'Courier',
-    product_name: description || 'No description.', 
+    product_name: 'description', 
     product_category: 'electronics',
     product_profile: 'none',
     cus_name: passenger.first_name + ' ' + passenger.last_name,
@@ -85,10 +104,10 @@ async function getSSLCommerzLink(passengerId, price, description, seats, route_i
     ship_state: 'Dhaka',
     ship_postcode: 1000,
     ship_country: 'Bangladesh',
-    passenger_id: passengerId,
-    seats: seats,
-    route_id: route_id, 
-    journey_date: journey_date
+    value_a: passenger_id,
+    value_b: route_id,
+    value_c: journey_date,
+    value_d: seat_string,
   };
 
   try {
@@ -106,6 +125,7 @@ async function getSSLCommerzLink(passengerId, price, description, seats, route_i
 router.post('/search', async (req, res) => {
     let { source_station, destination_station, journey_date, ticket_class } = req.body;
     ticket_class = ticket_class.toLowerCase(); // search ticket works on lowercase.
+    console.log('search hit');
 
     try {
         let routeData = await pool.query(
@@ -116,22 +136,23 @@ router.post('/search', async (req, res) => {
           return res.status(404).json({message: 'Route not found\n'});
         }
 
-        routeId = routeData.rows[0].route_id;
+        route_id = routeData.rows[0].route_id;
 
         const available_seats = await pool.query(
-          `select * from search_available_seats($1, $2, $3)`,
-          [routeId, journey_date, ticket_class]
+          `select * from search_all_seats_with_status($1, $2, $3)`,
+          [route_id, journey_date, ticket_class]
         );
 
-        return res.status(200).json({ message: 'route found', routeId: routeId, seats: available_seats.rows});
+        return res.status(200).json({ message: 'the following seats found...', journey_date: journey_date, route_id: route_id, seats: available_seats.rows});
     } catch (err) {
         return res.status(500).json({ message: 'Server error while searching for tickets' });
     }
 });
 
 router.post('/buy', async (req, res) => {
-  let { passengerId, seats } = req.body;
-  // console.log(req.body);
+  let { passenger_id, route_id, journey_date, seats } = req.body;
+  console.log('buy hit');
+  console.log(passenger_id, route_id, journey_date, seats);
 
   let totalPrice = 0;
   for (const seat of seats) {
@@ -139,16 +160,7 @@ router.post('/buy', async (req, res) => {
     totalPrice += currentPrice;
   }
 
-  const description = 'hello';
-
-  const passengerData = await pool.query(
-    `select * from get_passenger_details($1)`,
-    [passengerId]
-  )
-
-  const route_id = 587;
-  const journey_date = "12-19-2025";
-  const GatewayPageURL = await getSSLCommerzLink(passengerId, totalPrice, description, seats, route_id, journey_date);
+  const GatewayPageURL = await getSSLCommerzLink(passenger_id, totalPrice, seats, route_id, journey_date);
 
   if(GatewayPageURL == null) {
     return res.status(500).json({ message: 'Payment initiation failed' });
@@ -156,6 +168,5 @@ router.post('/buy', async (req, res) => {
 
   return res.status(200).json({ message: 'Success', url: GatewayPageURL });
 });
-
 
 module.exports = router;

@@ -8,8 +8,9 @@ const SelectTicketsPage = () => {
   const [error, setError] = useState('');
   const [expandedTrains, setExpandedTrains] = useState({});
   const [selectedTickets, setSelectedTickets] = useState([]);
+  const availableTickets = tickets.filter(ticket => !ticket.is_booked);
 
-  const ticketsByTrain = tickets.reduce((acc, ticket) => {
+  const ticketsByTrain = availableTickets.reduce((acc, ticket) => {
     if (!acc[ticket.train_name]) acc[ticket.train_name] = [];
     acc[ticket.train_name].push(ticket);
     return acc;
@@ -37,12 +38,15 @@ const SelectTicketsPage = () => {
       return;
     }
 
+    console.log(localStorage.getItem('passenger_id'));
     try {
       const response = await fetch('http://localhost:8080/service/buy', {
         method: 'POST',
-        headers: { 'content-type': 'application/json' },
+        headers: { 'Content-type': 'application/json' },
         body: JSON.stringify({
-          passengerId: localStorage.getItem('passengerId'),
+          passenger_id: parseInt(localStorage.getItem('passenger_id')),
+          route_id: parseInt(localStorage.getItem('route_id')),
+          journey_date: localStorage.getItem('journey_date'), 
           seats: selectedTickets
         }),
       });

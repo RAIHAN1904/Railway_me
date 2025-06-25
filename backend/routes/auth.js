@@ -23,8 +23,7 @@ const verifyToken = (req, res, next) => {
 router.post('/login', async (req, res) => {
     const { identifier, password } = req.body;
     let user = null, queryField = '';
-    console.log(identifier);
-
+    console.log('login hit');
     try {
         if(isValidPhone(identifier)) {
             queryField = 'phone';
@@ -66,6 +65,7 @@ router.post('/login', async (req, res) => {
 // POST /auth/signup
 router.post("/signup", async (req, res) => {
     const { firstName, lastName, email, phone, password } = req.body;
+    console.log('signup hit');
 
     try {
         const mobileExists = await pool.query(
