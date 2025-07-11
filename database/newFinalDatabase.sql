@@ -5043,9 +5043,7 @@ SELECT * from passengers;
 
 
 
-CREATE OR REPLACE FUNCTION get_passenger_details(
-    p_passenger_id INT
-) RETURNS TABLE (
+CREATE OR REPLACE FUNCTION get_passenger_details( p_passenger_id INT) RETURNS TABLE (
     passenger_id INT,
     first_name TEXT,
     last_name TEXT,
@@ -5175,88 +5173,69 @@ SELECT *
 from search_all_seats_with_status(587, '2025-07-01', 'ac_b') limit 1510;
 
 
-CREATE OR REPLACE FUNCTION search_available_seats(
+
+CREATE OR REPLACE FUNCTION search_all_seats_with_status_grouped(
     p_route_id INT,
     p_travel_date DATE,
-    p_seat_class VARCHAR DEFAULT NULL 
-) RETURNS TABLE (
-    seat_id INT,
-    coach_number VARCHAR,
-    seat_number VARCHAR,
-    coach_type VARCHAR,
-    price DECIMAL,
-    is_window BOOLEAN,
-    train_id INT,
-    train_name TEXT,
-    is_booked BOOLEAN
-) AS $$
+    p_seat_class VARCHAR DEFAULT NULL
+) RETURNS JSONB AS $$
 BEGIN
-    RETURN QUERY
-    SELECT DISTINCT ON (s.seat_id)
-        s.seat_id,
-        c.coach_number,
-        s.seat_number,
-        c.coach_type,
-        get_seat_price(p_route_id, c.coach_type) as price,
-        s.is_window,
-        t.train_id,
-        t.name as train_name,
-        NOT check_seat_availability(s.seat_id, p_route_id, p_travel_date) as is_booked
-    FROM routes r
-    JOIN trains t ON (t.source_id = r.source_id AND t.destination_id = r.destination_id)
-    JOIN coaches c ON t.train_id = c.train_id
-    JOIN seats s ON c.coach_id = s.coach_id
-    WHERE r.route_id = p_route_id
-    AND (p_seat_class IS NULL OR c.coach_type = p_seat_class)
-    AND get_seat_price(p_route_id, c.coach_type) > 0 -- Only show classes with valid pricing
-    AND check_seat_availability(s.seat_id, p_route_id, p_travel_date) -- Only available seats
-    ORDER BY s.seat_id, c.coach_number, s.seat_number; 
+    RETURN (
+        SELECT jsonb_build_object(
+            'message', 'the following seats found...',
+            'journey_date', p_travel_date,
+            'route_id', p_route_id,
+            'trains', jsonb_agg(
+                jsonb_build_object(
+                    'train_id', t.train_id,
+                    'train_name', t.name,
+                    'departure_time', sch_src.departure_time,
+                    'arrival_time', sch_dest.arrival_time,
+                    'journey_duration',
+                        (
+                            CASE
+                                WHEN sch_dest.arrival_time >= sch_src.departure_time THEN
+                                    (sch_dest.arrival_time::interval - sch_src.departure_time::interval)
+                                ELSE
+                                    ((sch_dest.arrival_time::interval + interval '24 hours') - sch_src.departure_time::interval)
+                            END
+                        )::text,
+                    'coaches', (
+                        SELECT jsonb_agg(
+                            jsonb_build_object(
+                                'coach_type', c.coach_type,
+                                'coach_number', c.coach_number,
+                                'seats', (
+                                    SELECT jsonb_agg(
+                                        jsonb_build_object(
+                                            'seat_id', s.seat_id,
+                                            'seat_number', s.seat_number,
+                                            'is_window', s.is_window,
+                                            'price', get_seat_price(p_route_id, c.coach_type),
+                                            'is_booked', NOT check_seat_availability(s.seat_id, p_route_id, p_travel_date)
+                                        )
+                                    )
+                                    FROM seats s
+                                    WHERE s.coach_id = c.coach_id
+                                )
+                            )
+                        )
+                        FROM coaches c
+                        WHERE c.train_id = t.train_id
+                        AND (p_seat_class IS NULL OR c.coach_type = p_seat_class)
+                        AND get_seat_price(p_route_id, c.coach_type) > 0
+                    )
+                )
+            )
+        )
+        FROM routes r
+        JOIN trains t ON t.source_id = r.source_id AND t.destination_id = r.destination_id
+        LEFT JOIN schedules sch_src ON sch_src.train_id = t.train_id AND sch_src.station_id = r.source_id
+        LEFT JOIN schedules sch_dest ON sch_dest.train_id = t.train_id AND sch_dest.station_id = r.destination_id
+        WHERE r.route_id = p_route_id
+    );
 END;
 $$ LANGUAGE plpgsql;
-
-
-
-
-
--- Alternative: Show ALL seats with booking status (if you want to show booked seats too)
-CREATE OR REPLACE FUNCTION search_all_seats_with_status(
-    p_route_id INT,
-    p_travel_date DATE,
-    p_seat_class VARCHAR DEFAULT NULL 
-) RETURNS TABLE (
-    seat_id INT,
-    coach_number VARCHAR,
-    seat_number VARCHAR,
-    coach_type VARCHAR,
-    price DECIMAL,
-    is_window BOOLEAN,
-    train_id INT,
-    train_name TEXT,
-    is_booked BOOLEAN
-) AS $$
-BEGIN
-    RETURN QUERY
-    SELECT DISTINCT ON (s.seat_id)
-        s.seat_id,
-        c.coach_number,
-        s.seat_number,
-        c.coach_type,
-        get_seat_price(p_route_id, c.coach_type) as price,
-        s.is_window,
-        t.train_id,
-        t.name as train_name,
-        NOT check_seat_availability(s.seat_id, p_route_id, p_travel_date) as is_booked
-    FROM routes r
-    JOIN trains t ON (t.source_id = r.source_id AND t.destination_id = r.destination_id)
-    JOIN coaches c ON t.train_id = c.train_id
-    JOIN seats s ON c.coach_id = s.coach_id
-    WHERE r.route_id = p_route_id
-    AND (p_seat_class IS NULL OR c.coach_type = p_seat_class)
-    AND get_seat_price(p_route_id, c.coach_type) > 0 -- Only show classes with valid pricing
-    ORDER BY s.seat_id, c.coach_number, s.seat_number; 
-END;
-$$ LANGUAGE plpgsql;
-
 
 
 
