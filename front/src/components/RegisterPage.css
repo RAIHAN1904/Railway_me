@@ -1,185 +1,257 @@
-html, body {
+body {
     margin: 0;
-    padding: 0;
-    height: 100%;
-    overflow-y: auto;
-    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-    background-color: #f0f2f5;
-    color: #333;
-}
-
-#root, .App {
-    display: flex;
-    flex-direction: column;
+    font-family: 'Inter', sans-serif; /* Using Inter as a preferred font */
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    background: linear-gradient(to bottom right, #e0f2fe, #d1e5f8); /* Light blue gradient background */
     min-height: 100vh;
-    align-items: center;
+    display: flex;
     justify-content: center;
-    padding: 20px;
-    box-sizing: border-box;
+    align-items: center;
+    padding: 20px; /* Add some padding around the content */
+    box-sizing: border-box; /* Include padding in element's total width and height */
 }
 
 .register-container {
-    max-width: 600px;
-    width: 100%;
-    padding: 25px;
-    background: #ffffff;
-    border-radius: 12px;
-    box-shadow: 0 5px 15px rgba(0,0,0,0.1);
-    box-sizing: border-box;
-    border-top: 5px solid #00563f;
     display: flex;
-    flex-direction: column;
-    overflow: hidden;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh; /* Ensure it takes full viewport height */
+    width: 100%;
+    box-sizing: border-box;
+    padding: 20px; /* Padding for smaller screens */
 }
 
-h2 {
+.form-wrapper {
+    background-color: #ffffff;
+    padding: 3rem; /* Increased padding for more spacious look */
+    border-radius: 1.5rem; /* More rounded corners */
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1); /* Softer, larger shadow */
+    width: 100%;
+    max-width: 960px; /* Increased max-width for larger forms */
+    border: 1px solid #e0e0e0; /* Subtle border */
+    box-sizing: border-box;
+}
+
+/* Header styling */
+.header {
     text-align: center;
-    margin-bottom: 10px;
-    font-size: 2em;
-    color: #333;
+    margin-bottom: 2.5rem; /* More space below header */
+}
+
+.title {
+    font-size: 2.5rem; /* Larger title */
+    font-weight: 800; /* Extra bold */
+    color: #2c3e50; /* Darker, more professional text color */
+    margin-bottom: 0.5rem;
 }
 
 .subtitle {
-    text-align: center;
-    color: #777;
-    margin-bottom: 25px;
-    font-size: 1em;
-    font-style: italic;
+    font-size: 1.15rem; /* Slightly larger subtitle */
+    color: #616161; /* Softer gray */
 }
 
-.register-container form {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    margin-top: 10px;
-    margin-bottom: 10px;
-}
-
-label {
-    display: block;
-    margin-bottom: 5px;
-    font-weight: bold;
-    color: #555;
-    font-size: 0.95em;
-}
-
-input[type="text"],
-input[type="email"],
-input[type="password"],
-input[type="tel"] {
-    width: 100%;
-    padding: 10px 12px;
-    border: 1px solid #ccc;
-    border-radius: 10px;
-    box-sizing: border-box;
-    font-size: 1em;
-    color: #333;
-    background-color: #fcfcfc;
-    transition: border-color 0.3s ease, box-shadow 0.3s ease;
-}
-
-input[type="text"]:focus,
-input[type="email"]:focus,
-input[type="password"]:focus,
-input[type="tel"]:focus {
-    border-color: #007bff;
-    box-shadow: 0 0 0 3px rgba(0, 123, 255, 0.25);
-    outline: none;
-}
-
-button[type="submit"] {
-    width: 100%;
-    padding: 12px;
-    background-color: #007bff;
-    color: white;
-    border: none;
-    border-radius: 10px;
-    cursor: pointer;
-    font-size: 1.1em;
-    font-weight: bold;
-    transition: background-color 0.3s ease, transform 0.2s ease, opacity 0.3s ease;
-    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
-}
-
-button[type="submit"]:hover:not(:disabled) {
-    background-color: #0056b3;
-    transform: translateY(-2px);
-}
-
-button[type="submit"]:active:not(:disabled) {
-    transform: translateY(0);
-}
-
-button[type="submit"]:disabled {
-    background-color: #a0a0a0;
-    cursor: not-allowed;
-    opacity: 0.8;
-}
-
+/* Message box for alerts */
 .message-box {
-    padding: 12px 15px;
-    margin-bottom: 20px;
-    border-radius: 8px;
+    padding: 1rem 1.5rem;
+    margin-bottom: 1.5rem;
+    border-radius: 0.75rem; /* Rounded corners for messages */
     display: flex;
-    justify-content: space-between;
     align-items: center;
-    font-size: 0.95em;
+    justify-content: space-between;
     font-weight: 500;
-}
-
-.message-error {
-    background-color: #ffebee;
-    color: #d32f2f;
-    border: 1px solid #ef9a9a;
+    font-size: 0.95rem;
+    transition: all 0.3s ease-in-out;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05); /* Subtle shadow for messages */
 }
 
 .message-success {
-    background-color: #e8f5e9;
-    color: #2e7d32;
-    border: 1px solid #a5d6a7;
+    background-color: #d4edda; /* Light green */
+    color: #155724; /* Dark green text */
+    border: 1px solid #c3e6cb;
+}
+
+.message-error {
+    background-color: #f8d7da; /* Light red */
+    color: #721c24; /* Dark red text */
+    border: 1px solid #f5c6cb;
+}
+
+.message-text {
+    flex-grow: 1; /* Allow text to take available space */
 }
 
 .message-close-btn {
     background: none;
     border: none;
-    font-size: 1.2em;
+    font-size: 1.5rem; /* Larger close button */
+    line-height: 1;
     cursor: pointer;
-    color: inherit;
-    margin-left: 10px;
-    padding: 0 5px;
+    color: inherit; /* Inherit color from parent message box */
+    opacity: 0.7;
+    transition: opacity 0.2s ease-in-out;
+    padding: 0 0.5rem; /* Add padding for easier clicking */
 }
 
+.message-close-btn:hover {
+    opacity: 1;
+}
+
+/* Form layout */
+.register-form {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem; /* Increased space between form sections */
+}
+
+.form-row {
+    display: flex;
+    flex-wrap: wrap; /* Allow items to wrap on smaller screens */
+    gap: 1.5rem; /* Space between columns */
+}
+
+.input-group {
+    flex: 1; /* Distribute space evenly */
+    min-width: 280px; /* Minimum width before wrapping */
+    display: flex;
+    flex-direction: column;
+}
+
+.input-group.full-width {
+    flex: 1 1 100%; /* Take full width */
+}
+
+.form-label {
+    display: block;
+    font-size: 0.95rem;
+    font-weight: 600; /* Semi-bold */
+    color: #424242; /* Dark gray for labels */
+    margin-bottom: 0.4rem;
+}
+
+.form-input,
+.form-textarea {
+    width: 100%;
+    padding: 0.85rem 1.25rem; /* More padding for inputs */
+    border: 1px solid #bdbdbd; /* Lighter border */
+    border-radius: 0.75rem; /* Rounded input fields */
+    font-size: 1rem;
+    color: #333333; /* Darker text in inputs */
+    background-color: #fcfcfc; /* Slightly off-white background */
+    box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.05); /* Subtle inner shadow */
+    transition: border-color 0.2s ease-in-out, box-shadow 0.2s ease-in-out;
+    box-sizing: border-box; /* Include padding and border in element's total width and height */
+}
+
+.form-input::placeholder,
+.form-textarea::placeholder {
+    color: #9e9e9e; /* Lighter placeholder text */
+    opacity: 1; /* Ensure placeholder is visible */
+}
+
+.form-input:focus,
+.form-textarea:focus {
+    border-color: #42a5f5; /* Blue focus border */
+    box-shadow: 0 0 0 3px rgba(66, 165, 245, 0.3); /* Blue glow on focus */
+    outline: none;
+    background-color: #ffffff;
+}
+
+.form-textarea {
+    resize: vertical; /* Allow vertical resizing */
+    min-height: 80px; /* Minimum height for textarea */
+}
+
+/* Submit button styling */
+.submit-btn {
+    width: 100%;
+    padding: 1rem 1.5rem;
+    border: none;
+    border-radius: 0.75rem; /* Rounded button */
+    background-color: #2196f3; /* Vibrant blue */
+    color: white;
+    font-size: 1.15rem;
+    font-weight: 700; /* Bold text */
+    cursor: pointer;
+    transition: background-color 0.3s ease-in-out, transform 0.1s ease-in-out, box-shadow 0.2s ease-in-out;
+    box-shadow: 0 4px 10px rgba(33, 150, 243, 0.3); /* Blue shadow */
+}
+
+.submit-btn:hover:not(:disabled) {
+    background-color: #1976d2; /* Darker blue on hover */
+    transform: translateY(-2px); /* Slight lift effect */
+    box-shadow: 0 6px 15px rgba(33, 150, 243, 0.4);
+}
+
+.submit-btn:active:not(:disabled) {
+    transform: translateY(0); /* Press down effect */
+    box-shadow: 0 2px 5px rgba(33, 150, 243, 0.2);
+}
+
+.submit-btn.submitting {
+    background-color: #90caf9; /* Lighter blue when submitting */
+    cursor: not-allowed;
+    box-shadow: none;
+    transform: none;
+}
+
+/* Back link styling */
 .back-link {
     text-align: center;
-    margin-top: 20px;
-    color: #555;
-    font-size: 0.95em;
+    margin-top: 2rem;
+    font-size: 0.95rem;
+    color: #616161;
 }
 
-.back-link button {
+.link-btn {
     background: none;
     border: none;
-    color: #007bff;
+    color: #2196f3; /* Blue link color */
+    font-weight: 600;
     cursor: pointer;
-    text-decoration: underline;
-    font-weight: bold;
-    font-size: 1em;
-    padding: 0;
-    transition: color 0.3s ease;
+    text-decoration: none; /* Remove underline by default */
+    transition: color 0.2s ease-in-out, text-decoration 0.2s ease-in-out;
+    padding: 0; /* Remove default button padding */
 }
 
-.back-link button:hover {
-    color: #0056b3;
+.link-btn:hover {
+    color: #1976d2; /* Darker blue on hover */
+    text-decoration: underline; /* Underline on hover */
 }
 
-@media (max-width: 600px) {
-    #root, .App {
-        padding: 10px;
+/* Responsive adjustments */
+@media (max-width: 768px) {
+    .form-wrapper {
+        padding: 2rem; /* Reduce padding on smaller screens */
+        margin: 0 10px; /* Add horizontal margin */
     }
-    .register-container {
-        padding: 20px;
+
+    .title {
+        font-size: 2rem; /* Smaller title on mobile */
     }
-    h2 {
-        font-size: 1.8em;
+
+    .subtitle {
+        font-size: 1rem; /* Smaller subtitle on mobile */
+    }
+
+    .form-row {
+        flex-direction: column; /* Stack inputs vertically on small screens */
+        gap: 1rem; /* Adjust gap for vertical stacking */
+    }
+
+    .input-group {
+        min-width: unset; /* Remove min-width to allow full flexibility */
+        width: 100%; /* Ensure full width */
+    }
+
+    .message-box {
+        font-size: 0.85rem; /* Smaller font for messages on mobile */
+        padding: 0.8rem 1rem;
+    }
+}
+
+@media (max-width: 480px) {
+    .form-wrapper {
+        padding: 1.5rem; /* Even less padding on very small screens */
     }
 }

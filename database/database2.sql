@@ -1,5 +1,5 @@
 -- Active: 1750256571917@@127.0.0.1@5432@sanjoy
-create database sanjoy;
+create database project;
 
 CREATE TABLE passengers (
     passenger_id SERIAL PRIMARY KEY,
@@ -8,14 +8,58 @@ CREATE TABLE passengers (
     email TEXT NOT NULL UNIQUE,
     password TEXT NOT NULL,
     phone TEXT NOT NULL,
-    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    address TEXT DEFAULT '',
+    date_of_birth DATE DEFAULT CURRENT_DATE,
+    identification_number TEXT DEFAULT '',
+    postal_code TEXT DEFAULT '',
+    city TEXT DEFAULT ''
 );
 
-insert into passengers (first_name, last_name, email, phone, password) values 
-('sanjoy', 'kumar', 'kumarsanjoy.shuvo@gmail.com', '01521749667', '$2b$10$in7R3ADq9VBvmwORqk4GEOGlfWY0w5Ll7sf0jOTjFzR0BTy0qcYP2');
+
+INSERT INTO passengers (
+    first_name, last_name, email, phone, password,
+    address, date_of_birth, identification_number, postal_code, city
+) VALUES (
+    'sanjoy', 'kumar', 'kumarsanjoy.shuvo@gmail.com', '01521749667', '$2b$10$in7R3ADq9VBvmwORqk4GEOGlfWY0w5Ll7sf0jOTjFzR0BTy0qcYP2',
+    'ahsan ulla hall buet', '2004-03-29', '5568811334', '5300', 'dhaka'
+);
 
 
 
+select * from passengers where passenger_id = 1;
+
+SELECT column_name, data_type, is_nullable
+FROM information_schema.columns
+WHERE table_name = 'passengers';
+
+ALTER TABLE passengers
+ADD COLUMN date_of_birth DATE,
+ADD COLUMN identification_number TEXT,
+ADD COLUMN address TEXT,
+ADD COLUMN postal_code TEXT,
+ADD COLUMN city TEXT;
+
+SELECT
+  INITCAP(first_name) || ' ' || INITCAP(last_name) AS full_name,
+  identification_number
+FROM passengers
+WHERE passenger_id = 10; 
+
+
+
+SELECT * FROM passengers;
+SELECT * FROM passengers
+WHERE passenger_id=7;
+
+DELETE from passengers
+where passenger_id=9;
+
+
+SELECT column_name, data_type, is_nullable
+ FROM information_schema.columns
+ WHERE table_name = 'passengers';
 
 
 CREATE TABLE admins (
@@ -36,6 +80,7 @@ CREATE TABLE stations (
     station_id SERIAL PRIMARY KEY,
     name TEXT NOT NULL UNIQUE
 );
+SELECT name FROM stations;
 insert into stations (name) values
 ('Abdulpur'),
 ('Aditmari'),
@@ -447,7 +492,7 @@ insert into trains (train_id, name, journey_duration, source_id, destination_id,
 (711, 'UPAKUL EXPRESS (711)', '05:20', 184, 71, '{184,147,62,21,238,177,137,66,204,5,48,12,175,39,71}'),
 (712, 'UPAKUL EXPRESS (712)', '05:30', 71, 184, '{71,39,175,29,12,48,5,204,66,137,177,238,21,62,147,184}');
 
-
+SELECT * from trains;
 CREATE TABLE schedules (
     schedule_id SERIAL PRIMARY KEY,
     station_id INT NULL,
@@ -5023,6 +5068,56 @@ CROSS JOIN generate_series(1, c.total_seats) gs(num);
 
 
 
+SELECT * FROM get_passenger_journey_details(1);
+
+ DROP FUNCTION get_passenger_journey_details;
+
+
+select * from passengers;
+
+ CREATE OR REPLACE FUNCTION get_passenger_journey_details(p_passenger_id INT)
+RETURNS TABLE(
+    from_station TEXT,
+    to_station TEXT,
+    duration TIME,
+    departure_time TIME,
+    arrival_time TIME,
+    train_name TEXT,
+    fare DECIMAL(8,2),
+    journey_date DATE,
+    arrival_date DATE
+) 
+LANGUAGE plpgsql
+AS '
+BEGIN
+    RETURN QUERY
+    SELECT 
+        s1.name AS from_station,
+        s2.name AS to_station,
+        t.journey_duration AS duration,
+        sch_dep.departure_time AS departure_time,
+        sch_arr.arrival_time AS arrival_time,
+        t.name AS train_name,
+        sb.fare_paid AS fare,
+        sb.travel_date AS journey_date,
+        (sb.travel_date::TIMESTAMP + COALESCE(sch_dep.departure_time, ''00:00:00''::TIME) + COALESCE(t.journey_duration, ''00:00:00''::TIME))::DATE AS arrival_date
+    FROM seat_bookings sb
+    JOIN seats st ON sb.seat_id = st.seat_id
+    JOIN coaches c ON st.coach_id = c.coach_id
+    JOIN trains t ON c.train_id = t.train_id
+    JOIN routes r ON sb.route_id = r.route_id
+    JOIN stations s1 ON r.source_id = s1.station_id  -- From station
+    JOIN stations s2 ON r.destination_id = s2.station_id  -- To station
+    LEFT JOIN schedules sch_dep ON (sch_dep.train_id = t.train_id AND sch_dep.station_id = r.source_id)
+    LEFT JOIN schedules sch_arr ON (sch_arr.train_id = t.train_id AND sch_arr.station_id = r.destination_id)
+    WHERE sb.passenger_id = p_passenger_id
+    AND sb.booking_status = ''CONFIRMED''
+    AND sb.travel_date < CURRENT_DATE
+    ORDER BY sb.travel_date DESC, sch_dep.departure_time ASC;
+END;
+';
+
+select * from get_passenger_journey_details(1);
 
 -- Track which seats are booked for which route segments
 CREATE TABLE seat_bookings (
@@ -5041,9 +5136,13 @@ CREATE TABLE seat_bookings (
 SELECT * from passengers;
 
 
+select * from seat_bookings;
+select * from passengers where passenger_id = 1;
 
 
-CREATE OR REPLACE FUNCTION get_passenger_details( p_passenger_id INT) RETURNS TABLE (
+CREATE OR REPLACE FUNCTION get_passenger_details(
+    p_passenger_id INT
+) RETURNS TABLE (
     passenger_id INT,
     first_name TEXT,
     last_name TEXT,
@@ -5140,8 +5239,6 @@ END;
 $$ LANGUAGE plpgsql;
 
 
-select * from seat_bookings;
-
 -- Simplified and more reliable seat availability check
 CREATE OR REPLACE FUNCTION check_seat_availability(
     p_seat_id INT,
@@ -5174,7 +5271,7 @@ from search_all_seats_with_status(587, '2025-07-01', 'ac_b') limit 1510;
 
 
 
-CREATE OR REPLACE FUNCTION search_all_seats_with_status_grouped(
+CREATE OR REPLACE FUNCTION (
     p_route_id INT,
     p_travel_date DATE,
     p_seat_class VARCHAR DEFAULT NULL
@@ -5244,7 +5341,7 @@ select * from stations;
 
 select * from seat_bookings;
 
-
+select * from passengers limit 1;
 CREATE OR REPLACE FUNCTION book_multiple_seats_for_passenger(
     p_seat_ids INT[],           -- array of seat IDs
     p_route_id INT,
@@ -5298,6 +5395,463 @@ CREATE INDEX idx_seat_bookings_seat_date ON seat_bookings(seat_id, travel_date);
 CREATE INDEX idx_coaches_train ON coaches(train_id);
 CREATE INDEX idx_seats_coach ON seats(coach_id);
 
-SELECT * FROM search_available_seats(587, '2025-01-15', 's_chair');
+SELECT * FROM search_all_seats_with_status_grouped(587, '2025-01-15', 's_chair');
 select * from passengers;
 select * from seat_bookings;
+
+
+
+
+
+
+
+
+
+
+
+
+SELECT get_available_seats_by_route(587, '2025-06-15');
+
+--final function
+
+CREATE OR REPLACE FUNCTION get_available_seats_by_route(
+    p_route_id INT,
+    p_travel_date DATE
+) RETURNS JSONB AS $$
+BEGIN
+    RETURN (
+        SELECT jsonb_build_object(
+            'message', 'Available seats found for the route',
+            'journey_date', p_travel_date,
+            'route_id', p_route_id,
+            'trains', jsonb_agg(
+                jsonb_build_object(
+                    'train_id', t.train_id,
+                    'train_name', t.name,
+                    'departure_time', sch_src.departure_time,
+                    'arrival_time', sch_dest.arrival_time,
+                    'journey_duration',
+                        (
+                            CASE
+                                WHEN sch_dest.arrival_time >= sch_src.departure_time THEN
+                                    (sch_dest.arrival_time::interval - sch_src.departure_time::interval)
+                                ELSE
+                                    ((sch_dest.arrival_time::interval + interval '24 hours') - sch_src.departure_time::interval)
+                            END
+                        )::text,
+                    'total_available_seats', (
+                        SELECT COUNT(*)
+                        FROM coaches c
+                        JOIN seats s ON s.coach_id = c.coach_id
+                        WHERE c.train_id = t.train_id
+                        AND check_seat_availability(s.seat_id, p_route_id, p_travel_date)
+                        AND get_seat_price(p_route_id, c.coach_type) > 0
+                    ),
+                    'seat_summary_by_coach_type', (
+                        SELECT jsonb_agg(
+                            jsonb_build_object(
+                                'coach_type', coach_type,
+                                'seats', available_count,
+                                'price', price_per_seat
+                            )
+                        )
+                        FROM (
+                            SELECT 
+                                c2.coach_type,
+                                COUNT(*) as available_count,
+                                get_seat_price(p_route_id, c2.coach_type) as price_per_seat
+                            FROM coaches c2
+                            JOIN seats s2 ON s2.coach_id = c2.coach_id
+                            WHERE c2.train_id = t.train_id
+                            AND check_seat_availability(s2.seat_id, p_route_id, p_travel_date)
+                            AND get_seat_price(p_route_id, c2.coach_type) > 0
+                            GROUP BY c2.coach_type
+                        ) summary
+                    ),
+                    'coaches', (
+                        SELECT jsonb_agg(
+                            jsonb_build_object(
+                                'coach_type', c.coach_type,
+                                'coach_number', c.coach_number,
+                                'available_seats_count', (
+                                    SELECT COUNT(*)
+                                    FROM seats s
+                                    WHERE s.coach_id = c.coach_id
+                                    AND check_seat_availability(s.seat_id, p_route_id, p_travel_date)
+                                ),
+                                'total_seats_count', (
+                                    SELECT COUNT(*)
+                                    FROM seats s
+                                    WHERE s.coach_id = c.coach_id
+                                ),
+                                'price_per_seat', get_seat_price(p_route_id, c.coach_type),
+                                'seats', (
+                                    SELECT jsonb_agg(
+                                        jsonb_build_object(
+                                            'seat_id', s.seat_id,
+                                            'seat_number', s.seat_number,
+                                            'is_window', s.is_window,
+                                            'price', get_seat_price(p_route_id, c.coach_type),
+                                            'is_available', check_seat_availability(s.seat_id, p_route_id, p_travel_date)
+                                        )
+                                    )
+                                    FROM seats s
+                                    WHERE s.coach_id = c.coach_id
+                                )
+                            )
+                        )
+                        FROM coaches c
+                        WHERE c.train_id = t.train_id
+                        AND get_seat_price(p_route_id, c.coach_type) > 0
+                    )
+                )
+            )
+        )
+        FROM routes r
+        JOIN trains t ON t.source_id = r.source_id AND t.destination_id = r.destination_id
+        LEFT JOIN schedules sch_src ON sch_src.train_id = t.train_id AND sch_src.station_id = r.source_id
+        LEFT JOIN schedules sch_dest ON sch_dest.train_id = t.train_id AND sch_dest.station_id = r.destination_id
+        WHERE r.route_id = p_route_id
+    );
+END;
+$$ LANGUAGE plpgsql;
+
+-- CREATE OR REPLACE FUNCTION get_available_seats_by_route(
+--     p_route_id INT,
+--     p_travel_date DATE
+-- ) RETURNS JSONB AS $$
+-- BEGIN
+--     RETURN (
+--         SELECT jsonb_build_object(
+--             'message', 'Available seats found for the route',
+--             'journey_date', p_travel_date,
+--             'route_id', p_route_id,
+--             'trains', jsonb_agg(
+--                 jsonb_build_object(
+--                     'train_id', t.train_id,
+--                     'train_name', t.name,
+--                     'departure_time', sch_src.departure_time,
+--                     'arrival_time', sch_dest.arrival_time,
+--                     'journey_duration',
+--                         (
+--                             CASE
+--                                 WHEN sch_dest.arrival_time >= sch_src.departure_time THEN
+--                                     (sch_dest.arrival_time::interval - sch_src.departure_time::interval)
+--                                 ELSE
+--                                     ((sch_dest.arrival_time::interval + interval '24 hours') - sch_src.departure_time::interval)
+--                             END
+--                         )::text,
+--                     'total_available_seats', (
+--                         SELECT COUNT(*)
+--                         FROM coaches c
+--                         JOIN seats s ON s.coach_id = c.coach_id
+--                         WHERE c.train_id = t.train_id
+--                         AND check_seat_availability(s.seat_id, p_route_id, p_travel_date)
+--                         AND get_seat_price(p_route_id, c.coach_type) > 0
+--                     ),
+--                     'seat_summary_by_coach_type', (
+--                         SELECT jsonb_object_agg(
+--                             coach_type,
+--                             available_count
+--                         )
+--                         FROM (
+--                             SELECT 
+--                                 c2.coach_type,
+--                                 COUNT(*) as available_count
+--                             FROM coaches c2
+--                             JOIN seats s2 ON s2.coach_id = c2.coach_id
+--                             WHERE c2.train_id = t.train_id
+--                             AND check_seat_availability(s2.seat_id, p_route_id, p_travel_date)
+--                             AND get_seat_price(p_route_id, c2.coach_type) > 0
+--                             GROUP BY c2.coach_type
+--                         ) summary
+--                     ),
+--                     'coaches', (
+--                         SELECT jsonb_agg(
+--                             jsonb_build_object(
+--                                 'coach_type', c.coach_type,
+--                                 'coach_number', c.coach_number,
+--                                 'available_seats_count', (
+--                                     SELECT COUNT(*)
+--                                     FROM seats s
+--                                     WHERE s.coach_id = c.coach_id
+--                                     AND check_seat_availability(s.seat_id, p_route_id, p_travel_date)
+--                                 ),
+--                                 'total_seats_count', (
+--                                     SELECT COUNT(*)
+--                                     FROM seats s
+--                                     WHERE s.coach_id = c.coach_id
+--                                 ),
+--                                 'price_per_seat', get_seat_price(p_route_id, c.coach_type),
+--                                 'seats', (
+--                                     SELECT jsonb_agg(
+--                                         jsonb_build_object(
+--                                             'seat_id', s.seat_id,
+--                                             'seat_number', s.seat_number,
+--                                             'is_window', s.is_window,
+--                                             'price', get_seat_price(p_route_id, c.coach_type),
+--                                             'is_available', check_seat_availability(s.seat_id, p_route_id, p_travel_date)
+--                                         )
+--                                     )
+--                                     FROM seats s
+--                                     WHERE s.coach_id = c.coach_id
+--                                 )
+--                             )
+--                         )
+--                         FROM coaches c
+--                         WHERE c.train_id = t.train_id
+--                         AND get_seat_price(p_route_id, c.coach_type) > 0
+--                     )
+--                 )
+--             )
+--         )
+--         FROM routes r
+--         JOIN trains t ON t.source_id = r.source_id AND t.destination_id = r.destination_id
+--         LEFT JOIN schedules sch_src ON sch_src.train_id = t.train_id AND sch_src.station_id = r.source_id
+--         LEFT JOIN schedules sch_dest ON sch_dest.train_id = t.train_id AND sch_dest.station_id = r.destination_id
+--         WHERE r.route_id = p_route_id
+--     );
+-- END;
+-- $$ LANGUAGE plpgsql;
+
+
+
+
+-- CREATE OR REPLACE FUNCTION get_available_seats_by_train_coach(
+
+--     p_train_id INT,
+--     p_coach_type VARCHAR,
+--     p_route_id INT,
+--     p_travel_date DATE
+-- ) RETURNS JSONB AS $$
+-- BEGIN
+--     RETURN (
+--         SELECT jsonb_build_object(
+--             'message', 'Seat availability by coach number',
+--             'train_id', p_train_id,
+--             'coach_type', p_coach_type,
+--             'route_id', p_route_id,
+--             'travel_date', p_travel_date,
+--             'coaches', jsonb_agg(
+--                 jsonb_build_object(
+--                     'coach_number', c.coach_number,
+--                     'available_seats_count', (
+--                         SELECT COUNT(*)
+--                         FROM seats s
+--                         WHERE s.coach_id = c.coach_id
+--                         AND check_seat_availability(s.seat_id, p_route_id, p_travel_date)
+--                     ),
+--                     'total_seats_count', (
+--                         SELECT COUNT(*)
+--                         FROM seats s
+--                         WHERE s.coach_id = c.coach_id
+--                     ),
+--                     'unavailable_seats_count', (
+--                         SELECT COUNT(*)
+--                         FROM seats s
+--                         WHERE s.coach_id = c.coach_id
+--                         AND NOT check_seat_availability(s.seat_id, p_route_id, p_travel_date)
+--                     ),
+--                     'price_per_seat', get_seat_price(p_route_id, c.coach_type)
+--                 )
+--                 ORDER BY c.coach_number
+--             )
+--         )
+--         FROM coaches c
+--         WHERE c.train_id = p_train_id
+--         AND c.coach_type = p_coach_type
+--     );
+-- END;
+-- $$ LANGUAGE plpgsql;
+
+
+
+SELECT * FROM get_train_schedule(805, 'CHILAHATI EXPRESS');
+
+SELECT * FROM coaches;
+
+select  * from seats;
+
+-- Drop existing function first
+-- Drop existing function first
+-- Drop existing function first
+DROP FUNCTION IF EXISTS get_train_schedule(INTEGER, TEXT);
+DROP FUNCTION IF EXISTS get_train_schedule;
+
+
+
+-- Create corrected function with proper return structure
+CREATE OR REPLACE FUNCTION get_train_schedule(
+    p_train_id INTEGER DEFAULT NULL,
+    p_train_name TEXT DEFAULT NULL
+)
+RETURNS TABLE (
+    train_id INTEGER,
+    train_name TEXT,
+    station_sequence INTEGER,
+    station_name TEXT,
+    arrival_time TIME,
+    departure_time TIME,
+    travel_time_to_next TEXT,
+    next_station TEXT
+) 
+LANGUAGE plpgsql
+AS $$
+BEGIN
+    RETURN QUERY
+    WITH train_stations AS (
+        -- Get source station (sequence 2)
+        SELECT 
+            t.train_id,
+            t.name,
+            2 as sequence_order,
+            t.source_id as station_id
+        FROM trains t
+        WHERE (p_train_id IS NULL OR t.train_id = p_train_id)
+            AND (p_train_name IS NULL OR t.name ILIKE '%' || p_train_name || '%')
+            AND t.source_id IS NOT NULL
+        
+        UNION ALL
+        
+        -- Get middle stations from stop_sequence array
+        SELECT 
+            t.train_id,
+            t.name,
+            generate_subscripts(t.stop_sequence, 1) + 2 as sequence_order,
+            t.stop_sequence[generate_subscripts(t.stop_sequence, 1)] as station_id
+        FROM trains t
+        WHERE (p_train_id IS NULL OR t.train_id = p_train_id)
+            AND (p_train_name IS NULL OR t.name ILIKE '%' || p_train_name || '%')
+            AND t.stop_sequence IS NOT NULL
+            AND array_length(t.stop_sequence, 1) > 0
+        
+        UNION ALL
+        
+        -- Get destination station (last sequence)
+        SELECT 
+            t.train_id,
+            t.name,
+            COALESCE(array_length(t.stop_sequence, 1), 0) + 3 as sequence_order,
+            t.destination_id as station_id
+        FROM trains t
+        WHERE (p_train_id IS NULL OR t.train_id = p_train_id)
+            AND (p_train_name IS NULL OR t.name ILIKE '%' || p_train_name || '%')
+            AND t.destination_id IS NOT NULL
+    ),
+    complete_schedule AS (
+        SELECT 
+            ts.train_id,
+            ts.name,
+            ts.sequence_order,
+            st.name as station_name,
+            CASE 
+                WHEN ts.sequence_order = 2 THEN NULL
+                ELSE s.arrival_time
+            END as arrival_time,
+            CASE 
+                WHEN ts.sequence_order = (
+                    SELECT MAX(ts2.sequence_order) 
+                    FROM train_stations ts2 
+                    WHERE ts2.train_id = ts.train_id
+                ) THEN NULL
+                ELSE COALESCE(s.departure_time, s.arrival_time)
+            END as departure_time
+        FROM train_stations ts
+        JOIN stations st ON ts.station_id = st.station_id
+        LEFT JOIN schedules s ON s.train_id = ts.train_id AND s.station_id = ts.station_id
+    ),
+    schedule_with_next AS (
+        SELECT 
+            cs.train_id,
+            cs.name,
+            cs.sequence_order,
+            cs.station_name,
+            cs.arrival_time,
+            cs.departure_time,
+            LEAD(cs.station_name) OVER (PARTITION BY cs.train_id ORDER BY cs.sequence_order) as next_station_name,
+            LEAD(cs.arrival_time) OVER (PARTITION BY cs.train_id ORDER BY cs.sequence_order) as next_arrival_time
+        FROM complete_schedule cs
+    )
+    SELECT 
+        swn.train_id,
+        swn.name as train_name,
+        swn.sequence_order as station_sequence,
+        swn.station_name,
+        swn.arrival_time,
+        swn.departure_time,
+        CASE 
+            WHEN swn.next_arrival_time IS NOT NULL AND swn.departure_time IS NOT NULL
+            THEN 
+                -- Handle day boundary crossing
+                CASE 
+                    WHEN swn.next_arrival_time < swn.departure_time
+                    THEN 
+                        EXTRACT(HOUR FROM (swn.next_arrival_time + INTERVAL '24 hours' - swn.departure_time)) || 'h ' || 
+                        EXTRACT(MINUTE FROM (swn.next_arrival_time + INTERVAL '24 hours' - swn.departure_time)) || 'm'
+                    ELSE 
+                        EXTRACT(HOUR FROM (swn.next_arrival_time - swn.departure_time)) || 'h ' || 
+                        EXTRACT(MINUTE FROM (swn.next_arrival_time - swn.departure_time)) || 'm'
+                END
+            ELSE 'Final Destination'
+        END as travel_time_to_next,
+        swn.next_station_name as next_station
+    FROM schedule_with_next swn
+    WHERE swn.station_name IS NOT NULL
+        AND swn.next_station_name IS NOT NULL
+        AND swn.station_name != swn.next_station_name
+    ORDER BY swn.train_id, swn.sequence_order;
+END;
+$$;
+
+
+SELECT  get_price(587, 'ac_b'); 
+select  * from routes limit 100000;
+SELECT get_route_price(587, 'ac_b');
+
+
+CREATE OR REPLACE FUNCTION get_route_price(
+    p_route_id INT,
+    p_seat_class TEXT
+) RETURNS INT AS $$
+DECLARE
+    seat_price REAL;
+BEGIN
+    -- Get the price based on seat class using CASE statement
+    SELECT 
+        CASE 
+            WHEN LOWER(p_seat_class) = 'ac_b' THEN ac_b
+            WHEN LOWER(p_seat_class) = 'ac_s' THEN ac_s
+            WHEN LOWER(p_seat_class) = 'f_birth' THEN f_birth
+            WHEN LOWER(p_seat_class) = 'f_chair' THEN f_chair
+            WHEN LOWER(p_seat_class) = 'f_seat' THEN f_seat
+            WHEN LOWER(p_seat_class) = 'shovan' THEN shovan
+            WHEN LOWER(p_seat_class) = 'snigdha' THEN snigdha
+            WHEN LOWER(p_seat_class) = 's_chair' THEN s_chair
+            ELSE NULL
+        END
+    INTO seat_price
+    FROM routes
+    WHERE routes.route_id = p_route_id;
+    
+    -- Check if route exists
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Route with ID % not found', p_route_id;
+    END IF;
+    
+    -- Check if seat class is valid
+    IF seat_price IS NULL THEN
+        RAISE EXCEPTION 'Invalid seat class: %', p_seat_class;
+    END IF;
+    
+    -- Return price as integer (rounded)
+    RETURN ROUND(seat_price)::INT;
+END;
+$$ LANGUAGE plpgsql;
+
+-- Example usage:
+-- SELECT get_route_price(1, 'ac_b');
+-- SELECT get_route_price(1, 'shovan');
+-- SELECT get_route_price(2, 'snigdha');
+
+
+
