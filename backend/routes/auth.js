@@ -53,25 +53,37 @@ router.post('/login', async (req, res) => {
         }
 
         const SECRET_KEY = process.env.JWT_SECRET_KEY;
-        const jwtToken = jwt.sign({ id: user.passenger_id, username: user.first_name }, SECRET_KEY, { expiresIn: '1h' });
+        const jwtToken = jwt.sign({ id: user.passenger_id, username: user.first_name, email: user.email, 
+            phone: user.phone }, SECRET_KEY, { expiresIn: '1h' });
         
-        return res.status(200).json({ message: "Login Successful", passenger_id: user.passenger_id, token: jwtToken });
+        return res.status(200).json({ message: "Login Successful",
+            user: {
+                id: user.passenger_id,
+                firstName: user.first_name,
+                lastName: user.last_name,
+                email: user.email,
+                phone: user.phone
+            },
+            passenger_id: user.passenger_id, token: jwtToken });
     } catch (err) {
         console.error("Error during login:", err);
         return res.status(500).json({ message: "Internal Server Error." });
     }
 });
 
-// POST /auth/signup
-router.post("/signup", async (req, res) => {
-    const { firstName, lastName, email, phone, password } = req.body;
-    console.log('signup hit');
+
+// POST /auth/register
+router.post("/register", async (req, res) => {
+    const { firstName, lastName, email, phone,dateOfBirth,identificationNumber,address,city,
+       postalCode,password } = req.body;
 
     try {
         const mobileExists = await pool.query(
-            "SELECT * FROM passengers WHERE phone = $1",
+            "SELECT * FROM passengers WHERE email = $1",
             [phone]
         );
+
+        
         if(mobileExists.rows.length > 0) {
             return res.status(400).json({ message: "Mobile Number already in use"});
         }
@@ -84,14 +96,24 @@ router.post("/signup", async (req, res) => {
             return res.status(400).json({ message: "Email already in use"});
         }
 
+        const identificationNumberExist = await pool.query(
+            "SELECT * FROM passengers WHERE email = $1",
+            [identificationNumber]
+        );
+
+        if(identificationNumberExist.rows.length > 0) {
+            return res.status(400).json({ message: "Identification Number already in use"});
+        }
         const salt = await bcrypt.genSalt(10);
         const hashedPassword = await bcrypt.hash(password, salt);
 
+        // Insert new user
         const newUser = await pool.query(
-            "INSERT INTO passengers (first_name, last_name, email, phone, password) VALUES ($1, $2, $3, $4, $5) RETURNING *",
-            [firstName, lastName, email, phone, hashedPassword]
+            "INSERT INTO passengers (first_name, last_name, email,password, phone,date_of_birth,identification_number,address,postal_code,city) VALUES ($1, $2, $3, $4, $5,$6, $7, $8, $9, $10) RETURNING *",
+            [firstName, lastName, email, hashedPassword,phone,dateOfBirth,identificationNumber,address,postalCode,city]
         );
-        res.status(200).json({ message: "User registered successfully"});
+
+        res.status(200).json({ message: "User registered successfully", user: newUser.rows[0] });
     } catch (err) {
         console.error("Error inserting user:", err);
         res.status(500).json({ message: "Internal Server Error" });

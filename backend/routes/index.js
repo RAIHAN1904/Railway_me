@@ -2,11 +2,13 @@
 const express = require('express');
 
 const authRoutes = require('./auth');
-const searchTrain = require('./search');
+const serviceRoute = require('./service');
+const profileRoute = require('./profile');
 
 const router = express.Router();
 
 router.use('/auth', authRoutes);
-router.use('/service', searchTrain);
+router.use('/service', serviceRoute);
+router.use('/profile', profileRoute);
 
-module.exports = router;
+module.exports = router; 
