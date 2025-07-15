@@ -54,7 +54,7 @@ router.post('/login', async (req, res) => {
 
         const SECRET_KEY = process.env.JWT_SECRET_KEY;
         const jwtToken = jwt.sign({ id: user.passenger_id, username: user.first_name, email: user.email, 
-            phone: user.phone }, SECRET_KEY, { expiresIn: '1h' });
+            phone: user.phone }, SECRET_KEY, { expiresIn: '100h' });
         
         return res.status(200).json({ message: "Login Successful",
             user: {

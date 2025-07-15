@@ -17,7 +17,7 @@ const auth = (req, res, next) => {
     try {
         const decoded = jwt.verify(tokenString, jwtSecret);
 
-        req.user = decoded.user; // Or req.userId = decoded.id; based on your JWT payload structure
+        req.user = decoded; // Or req.userId = decoded.id; based on your JWT payload structure
         next(); // Move to the next middleware/route handler
     } catch (err) {
         console.error('JWT verification failed:', err.message);

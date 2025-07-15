@@ -1,0 +1,746 @@
+/* General container for the whole page */
+.select-ticket-container {
+    padding: 20px;
+    background-color: #f0f2f5; /* Light grey background */
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+/* Header */
+.header {
+    background-color: #004c00; /* Dark green */
+    color: white;
+    padding: 15px 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    position: sticky; /* Keeps header at top */
+    top: 0;
+    z-index: 1000; /* Ensures header is above other content */
+}
+
+.header-content {
+    display: flex;
+    align-items: center;
+}
+
+.back-icon {
+    cursor: pointer;
+    margin-right: 15px;
+}
+
+.header-title {
+    margin: 0;
+    font-size: 1.5rem;
+    font-weight: 600;
+}
+
+.modify-search-button {
+    background-color: #4CAF50; /* A lighter green */
+    color: white;
+    border: none;
+    padding: 8px 15px;
+    border-radius: 5px;
+    cursor: pointer;
+    font-weight: 500;
+    transition: background-color 0.2s ease-in-out;
+}
+.modify-search-button:hover {
+    background-color: #3e8e41;
+}
+
+/* Top Info Bar (Date Nav, Active Users) */
+.top-info-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background-color: #e0f2f7; /* Light blueish */
+    padding: 10px 20px;
+    margin-top: 10px;
+    border-radius: 8px;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+.date-nav {
+    display: flex;
+    align-items: center;
+}
+
+.nav-button {
+    background-color: #007bff; /* Blue */
+    color: white;
+    border: none;
+    padding: 5px 10px;
+    border-radius: 4px;
+    cursor: pointer;
+    margin: 0 5px;
+    font-size: 0.9em;
+    transition: background-color 0.2s ease-in-out;
+}
+.nav-button:hover {
+    background-color: #0056b3;
+}
+
+.current-date {
+    font-weight: bold;
+    font-size: 1.1em;
+}
+
+.active-users-box {
+    background-color: #fff;
+    padding: 8px 12px;
+    border-radius: 5px;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 0.9em;
+}
+
+.user-count-number {
+    font-weight: bold;
+    color: #007bff;
+}
+
+/* Warning Message */
+.warning-message {
+    background-color: #fff3cd; /* Light yellow */
+    border-left: 5px solid #ffc107; /* Orange-yellow border */
+    padding: 15px;
+    margin-top: 20px;
+    border-radius: 8px;
+    display: flex;
+    align-items: flex-start;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+.warning-content {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+}
+
+.warning-icon {
+    color: #ffc107;
+    flex-shrink: 0;
+}
+
+.warning-text {
+    font-size: 0.95em;
+    color: #664d03;
+}
+
+/* Train List */
+.train-list-outer-container {
+    margin-top: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.train-item-card {
+    background-color: white;
+    border-radius: 8px;
+    box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+    padding: 20px;
+    border: 1px solid #ddd;
+}
+
+.train-summary-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-bottom: 15px;
+    border-bottom: 1px dashed #eee;
+}
+
+.train-name-code {
+    font-size: 1.25em;
+    font-weight: bold;
+    color: #333;
+}
+
+.user-activity {
+    font-size: 0.85em;
+    color: #666;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.train-route-times {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 15px;
+    padding-bottom: 15px;
+    border-bottom: 1px dashed #eee;
+}
+
+.station-time {
+    display: flex;
+    flex-direction: column;
+    font-size: 0.9em;
+}
+
+.station-time .time {
+    font-weight: bold;
+    font-size: 1.1em;
+    color: #004c00;
+}
+
+.station-time .station {
+    color: #555;
+}
+
+.duration-display {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    color: #777;
+    font-size: 0.9em;
+}
+
+.train-details-button {
+    background: none;
+    border: none;
+    color: #007bff;
+    cursor: pointer;
+    font-size: 0.9em;
+    text-decoration: underline;
+    transition: color 0.2s ease-in-out;
+}
+.train-details-button:hover {
+    color: #0056b3;
+}
+
+/* Seat Class Options */
+.seat-class-options-container {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 15px;
+    margin-top: 20px;
+}
+
+.seat-class-card {
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    padding: 15px;
+    background-color: #f9f9f9;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+}
+
+.class-info-top {
+    text-align: center;
+    margin-bottom: 10px;
+}
+
+.class-name {
+    font-weight: bold;
+    font-size: 1.1em;
+    color: #004c00;
+}
+
+.price {
+    display: block;
+    font-size: 1.3em;
+    font-weight: bold;
+    color: #d9534f; /* Red for price */
+    margin-top: 5px;
+}
+
+.vat-text {
+    font-size: 0.8em;
+    color: #777;
+}
+
+.class-info-bottom {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+}
+
+.available-seats {
+    font-size: 0.85em;
+    color: #666;
+    text-align: center;
+}
+
+.book-now-button {
+    background-color: #28a745; /* Green */
+    color: white;
+    border: none;
+    padding: 10px 20px;
+    border-radius: 5px;
+    cursor: pointer;
+    font-size: 1em;
+    font-weight: bold;
+    width: 100%;
+    transition: background-color 0.2s ease-in-out;
+}
+.book-now-button:hover {
+    background-color: #218838;
+}
+
+/* Expanded Section for Seats */
+.expanded-section {
+    margin-top: 20px;
+    padding-top: 20px;
+    border-top: 1px solid #eee;
+}
+
+.choose-seat-note {
+    font-weight: bold;
+    color: #333;
+    margin-bottom: 5px;
+    font-size: 0.95em;
+}
+
+.choose-seat-instruction {
+    font-size: 0.85em;
+    color: #666;
+    margin-bottom: 20px;
+}
+
+.seat-selection-area {
+    display: flex;
+    gap: 20px;
+    flex-wrap: wrap; /* Allows panels to wrap on smaller screens */
+}
+
+.left-panel, .right-panel {
+    background-color: #fff;
+    border-radius: 8px;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    padding: 20px;
+    flex: 1; /* Allows panels to take equal width */
+    min-width: 300px; /* Minimum width before wrapping */
+}
+
+.section-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 15px;
+    border-bottom: 1px solid #eee;
+    padding-bottom: 10px;
+}
+
+.section-title {
+    font-size: 1.1em;
+    font-weight: bold;
+    color: #333;
+    margin: 0;
+}
+
+.selected-coach-display {
+    background-color: #e9ecef;
+    padding: 5px 10px;
+    border-radius: 5px;
+    font-size: 0.9em;
+    font-weight: 500;
+    color: #555;
+}
+
+.coach-buttons-container {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 20px;
+}
+
+.coach-button {
+    background-color: #f0f0f0;
+    border: 1px solid #ccc;
+    padding: 8px 15px;
+    border-radius: 5px;
+    cursor: pointer;
+    font-weight: 500;
+    transition: background-color 0.2s, border-color 0.2s;
+    flex-shrink: 0; /* Prevent buttons from shrinking too much */
+}
+
+.coach-button.selected {
+    background-color: #007bff; /* Blue for selected coach button */
+    color: white;
+    border-color: #007bff;
+}
+
+.coach-button:hover:not(.selected) {
+    background-color: #e0e0e0;
+}
+
+/* Legend for Seats */
+.legend-container {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 15px;
+    margin-bottom: 20px;
+    padding: 10px;
+    background-color: #f8f9fa;
+    border-radius: 5px;
+    border: 1px solid #eee;
+}
+
+.legend-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.9em;
+    color: #555;
+}
+
+.legend-color {
+    width: 20px;
+    height: 20px;
+    border-radius: 4px;
+    border: 1px solid #ccc;
+}
+
+.legend-color.available {
+    background-color: #a7d9b9; /* Light green */
+}
+.legend-color.selected {
+    background-color: #007bff; /* Distinct blue for selected seats */
+}
+.legend-color.in-progress {
+    background-color: #ffc107; /* Orange */
+}
+.legend-color.booked {
+    background-color: #d9534f; /* Red */
+}
+
+
+/* Seat Map */
+.seat-map-card {
+    border: 1px solid #eee;
+    border-radius: 8px;
+    padding: 20px;
+    background-color: #fff;
+    box-shadow: inset 0 0 10px rgba(0,0,0,0.05); /* Inner shadow for map area */
+    overflow-x: auto; /* Allow horizontal scroll if many seats */
+}
+
+.seat-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 10px; /* Space between rows */
+    align-items: center; /* Center the seat rows */
+}
+
+.seat-row {
+    display: flex;
+    justify-content: center; /* Center seats in a row */
+    gap: 5px; /* Space between individual seats in a row */
+}
+
+.seat-row.middle-row {
+    margin-bottom: 20px; /* Larger vertical gap for aisle */
+}
+
+.seat-button {
+    width: 50px; /* Fixed width for seats */
+    height: 50px; /* Fixed height for seats */
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    border-radius: 5px;
+    font-weight: bold;
+    font-size: 0.9em;
+    cursor: pointer;
+    transition: background-color 0.2s, border-color 0.2s;
+    border: 1px solid #bbb;
+    flex-shrink: 0; /* Prevent seat buttons from shrinking */
+}
+
+.seat-button.available {
+    background-color: #a7d9b9; /* Light green */
+    color: #333;
+}
+.seat-button.available:hover {
+    filter: brightness(0.9); /* Slightly darken on hover */
+}
+
+.seat-button.selected {
+    background-color: #007bff; /* Blue */
+    color: white;
+    border-color: #0056b3;
+}
+
+.seat-button.booked {
+    background-color: #d9534f; /* Red */
+    color: white;
+    cursor: not-allowed;
+    opacity: 0.7;
+    border-color: #c9302c;
+}
+
+.seat-button.in-progress {
+    background-color: #ffc107; /* Orange */
+    color: #333;
+    cursor: not-allowed;
+    opacity: 0.7;
+    border-color: #e0a800;
+}
+
+.seat-button:disabled {
+    cursor: not-allowed;
+    opacity: 0.7; /* Make disabled seats slightly transparent */
+}
+
+.seat-button.aisle-margin {
+    margin-right: 25px; /* Creates the visual aisle space */
+}
+
+.no-seats-message {
+    text-align: center;
+    color: #888;
+    padding: 20px;
+}
+
+/* Right Panel - Seat Details */
+.seat-details-section {
+    margin-bottom: 20px;
+}
+
+.seat-details-section .section-title {
+    margin-bottom: 15px;
+}
+
+.details-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 8px 0;
+    border-bottom: 1px dashed #eee;
+}
+
+.detail-label {
+    font-weight: 500;
+    color: #555;
+}
+
+.detail-value {
+    font-weight: bold;
+    color: #333;
+    text-align: right;
+    flex-basis: 60%; /* Adjust width for value column */
+    word-break: break-word; /* Ensure long seat lists wrap */
+}
+
+.total-price-box {
+    display: flex;
+    justify-content: space-between;
+    padding: 15px 0;
+    border-top: 2px solid #ddd;
+    margin-top: 10px;
+}
+
+.total-label {
+    font-size: 1.1em;
+    font-weight: bold;
+    color: #333;
+}
+
+.total-value {
+    font-size: 1.3em;
+    font-weight: bold;
+    color: #004c00; /* Dark green for total */
+}
+
+.child-fare-note {
+    background-color: #e9f7ef; /* Light green background */
+    border-left: 3px solid #28a745; /* Green border */
+    padding: 10px;
+    margin-top: 15px;
+    border-radius: 5px;
+    font-size: 0.85em;
+    color: #004c00;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+}
+
+/* Boarding Station */
+.boarding-station-section {
+    margin-top: 20px;
+}
+
+.boarding-label {
+    display: block;
+    font-size: 0.9em;
+    font-weight: 500;
+    color: #555;
+    margin-bottom: 5px;
+}
+
+.boarding-dropdown {
+    width: 100%;
+    padding: 10px;
+    border: 1px solid #ccc;
+    border-radius: 5px;
+    background-color: white;
+    font-size: 1em;
+    appearance: none; /* Remove default dropdown arrow */
+    background-image: url('data:image/svg+xml;charset=US-ASCII,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22292.4%22%20height%3D%22292.4%22%3E%3Cpath%20fill%3D%22%23000%22%20d%3D%22M287%2C197.3l-13.9%2C13.9c-3.1%2C3.1-8.2%2C3.1-11.3%2C0L146.2%2C88.2L30.6%2C211.3c-3.1%2C3.1-8.2%2C3.1-11.3%2C0L5.4%2C197.3c-3.1%2C-3.1-3.1%2C-8.2%2C0%2C-11.3L135%2C13.9c3.1%2C-3.1%2C8.2%2C-3.1%2C11.3%2C0l129.6%2C172.1C290.1%2C189.1%2C290.1%2C194.2%2C287%2C197.3z%22%2F%3E%3C%2Fsvg%3E'); /* Custom arrow */
+    background-repeat: no-repeat;
+    background-position: right 10px top 50%;
+    background-size: 12px;
+    cursor: pointer;
+}
+
+
+/* Continue Purchase Button in Right Panel */
+.continue-purchase-button {
+    background-color: #28a745; /* Green */
+    color: white;
+    border: none;
+    padding: 12px 20px;
+    border-radius: 5px;
+    cursor: pointer;
+    font-size: 1.1em;
+    font-weight: bold;
+    width: 100%;
+    margin-top: 20px;
+    transition: background-color 0.2s ease-in-out;
+}
+
+.continue-purchase-button:hover:not(:disabled) {
+    background-color: #218838;
+}
+
+.continue-purchase-button:disabled {
+    background-color: #cccccc;
+    cursor: not-allowed;
+}
+
+.close-button {
+    background: none;
+    border: none;
+    color: #007bff;
+    cursor: pointer;
+    display: block;
+    width: 100%;
+    text-align: center;
+    margin-top: 10px;
+    font-size: 0.9em;
+    text-decoration: underline;
+    transition: color 0.2s ease-in-out;
+}
+.close-button:hover {
+    color: #0056b3;
+}
+
+/* Footer of Train Card */
+.train-card-footer {
+    margin-top: 20px;
+    padding-top: 15px;
+    border-top: 1px dashed #eee;
+    font-size: 0.85em;
+    color: #777;
+    text-align: center;
+}
+
+/* Fixed Continue Button at Bottom (Floats if the main expanded section is not visible) */
+.continue-button-fixed-container {
+    position: sticky; /* Or fixed, depending on desired scroll behavior */
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    background-color: white;
+    padding: 15px 20px;
+    box-shadow: 0 -2px 10px rgba(0,0,0,0.1);
+    z-index: 999; /* Ensure it's above other content */
+    display: flex;
+    justify-content: center;
+    transition: transform 0.3s ease-in-out;
+    transform: translateY(100%); /* Hidden by default (slides up) */
+}
+
+.continue-button-fixed-container.visible {
+    transform: translateY(0); /* Make visible */
+}
+
+.continue-button {
+    background-color: #004c00; /* Dark green */
+    color: white;
+    border: none;
+    padding: 15px 30px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 1.2em;
+    font-weight: bold;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    transition: background-color 0.2s ease-in-out;
+}
+
+.continue-button:hover {
+    background-color: #003300;
+}
+
+.total-price-display {
+    font-size: 0.9em;
+    opacity: 0.9;
+}
+
+/* Padding to prevent fixed button from obscuring content */
+.select-ticket-container.padding-bottom-active {
+    padding-bottom: 80px; /* Adjust based on the height of your fixed button */
+}
+
+
+/* Responsive Adjustments */
+@media (max-width: 768px) {
+    .header, .top-info-bar, .train-summary-header, .train-route-times {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 10px;
+    }
+
+    .modify-search-button {
+        width: 100%;
+        margin-top: 10px;
+    }
+
+    .seat-selection-area {
+        flex-direction: column; /* Stack panels vertically */
+    }
+
+    .left-panel, .right-panel {
+        min-width: unset; /* Remove minimum width constraint */
+        width: 100%; /* Take full width */
+    }
+
+    .coach-buttons-container, .legend-container {
+        justify-content: center; /* Center items in flex containers */
+    }
+
+    .seat-button.aisle-margin {
+        margin-right: 15px; /* Reduce aisle margin on smaller screens */
+    }
+}
+
+@media (max-width: 480px) {
+    .seat-class-options-container {
+        grid-template-columns: 1fr; /* Single column for coach types */
+    }
+
+    .seat-button {
+        width: 40px; /* Smaller seat buttons */
+        height: 40px;
+        font-size: 0.8em;
+    }
+
+    .select-ticket-container {
+        padding: 10px; /* Less padding on very small screens */
+    }
+
+    .header, .top-info-bar, .warning-message, .train-item-card {
+        padding: 10px 15px;
+    }
+}

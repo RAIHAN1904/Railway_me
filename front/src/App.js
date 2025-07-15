@@ -9,7 +9,7 @@ import UserAccount from './components/UserAccount.jsx'
 import UpdatePassword from './components/UpdatePassword.jsx'
 import JourneyDetails from './components/JourneyDetails.jsx'
 import SelectTicketsPage from './components/SelectTicketsPage.jsx'
-
+import DownloadTicket from './components/DownloadTicket.jsx'
 
 
 export default function App() {
@@ -28,6 +28,8 @@ export default function App() {
         <Route path="/search-tickets" element={ <SearchTicketsPage/> }/>
         <Route path="/select-tickets" element={ <SelectTicketsPage/> }/>
         <Route path="/train-information" element={ <TrainDetails/> }/>
+
+        <Route path='/download-ticket' element={ <DownloadTicket/> }/>
       </Routes>
     </BrowserRouter>
   );

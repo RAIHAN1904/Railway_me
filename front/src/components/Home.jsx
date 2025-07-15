@@ -107,6 +107,10 @@ const Home = () => {
     useEffect(() => {
         // Check if session has already timed out on component mount
         const loginTimestamp = localStorage.getItem('loginTimestamp');
+        const savedFormData = sessionStorage.getItem('pendingFormData');
+        if (savedFormData) {
+            setFormData(JSON.parse(savedFormData));
+        }
         if (loginTimestamp && Date.now() - parseInt(loginTimestamp) > sessionTimeoutDuration) {
             localStorage.removeItem('isLoggedIn');
             localStorage.removeItem('loginTimestamp');
@@ -220,51 +224,43 @@ const Home = () => {
         const token = localStorage.getItem('token'); 
 
         if (isLoggedIn !== 'true' || !token) {
+            sessionStorage.setItem('pendingFormData', JSON.stringify(formData));
             setError('You must first login');
             navigate('/login'); 
             return;
         }
 
         try {
-            console.log('Attempting to search tickets with:', {
-                source_station: formData.fromStation,
-                destination_station: formData.toStation,
-                journey_date: formData.dateOfJourney
-            });
-
-            const response = await axios.post(
-                `${backend_url}/service/search`,
-                {
+            sessionStorage.setItem('pendingFormData', JSON.stringify(formData));
+            const response = await fetch(`${backend_url}/service/search`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${token}`
+                },
+                body: JSON.stringify({
                     source_station: formData.fromStation,
                     destination_station: formData.toStation,
                     journey_date: formData.dateOfJourney
-                },
-                {
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'Authorization': `Bearer ${token}` // Include the JWT in the Authorization header
-                    }
-                }
-            );
-
-            console.log('Server response:', response.data);
-
-            // Navigate to the select-ticket page with the server's response
-            navigate('/select-ticket', {
-                state: {
-                    searchResult: response.data, // Pass the entire response data
-                    fromStation: formData.fromStation,
-                    toStation: formData.toStation,
-                    journey_date: formData.dateOfJourney,
-                    travelClass: formData.travelClass // Also pass the travelClass if needed
-                }
+                })
             });
 
+            const searchResultData = await response.json(); // Parse the JSON response
+
+            navigate('/select-tickets', {
+                state: {
+                    // Pass the entire trains array to the SelectTicket component
+                    trains: searchResultData.trains,
+                    journey_date: searchResultData.journey_date,
+                    route_id: searchResultData.route_id,
+                    fromStation: formData.fromStation,
+                    toStation: formData.toStation,
+                    travelClass: formData.travelClass // Also pass the travelClass
+                }
+            });
         } catch (err) {
             console.error('Error searching for tickets:', err);
             if (err.response) {
-                // The request was made and the server responded with a status code
-                // that falls out of the range of 2xx
                 if (err.response.status === 404) {
                     setError(err.response.data.message || 'Route not found for the selected stations.');
                 } else if (err.response.status === 401 || err.response.status === 403) {
@@ -273,16 +269,14 @@ const Home = () => {
                     localStorage.removeItem('isLoggedIn');
                     localStorage.removeItem('loginTimestamp');
                     localStorage.removeItem('passengerId');
-                    localStorage.removeItem('token'); // Clear the expired token
+                    localStorage.removeItem('token');
                     navigate('/login');
                 } else {
                     setError(err.response.data.message || 'An error occurred while searching for tickets.');
                 }
             } else if (err.request) {
-                // The request was made but no response was received
                 setError('No response from server. Please check your network connection.');
             } else {
-                // Something happened in setting up the request that triggered an Error
                 setError('Error setting up the request.');
             }
         }
