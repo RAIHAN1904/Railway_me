@@ -542,20 +542,6 @@ const SelectTicket = () => {
                     </div>
                 ))}
             </div>
-
-            <div className={`continue-button-fixed-container ${selectedSeats.length > 0 && !(expandedTrainId && expandedCoachType) ? 'visible' : ''}`}>
-                <button
-                    onClick={handleContinue}
-                    className="continue-button"
-                >
-                    Continue with {selectedSeats.length} seat{selectedSeats.length > 1 ? 's' : ''}
-                    {selectedSeats.length > 0 && (
-                        <span className="total-price-display">
-                            • ৳{calculateTotalPrice().toLocaleString()}
-                        </span>
-                    )}
-                </button>
-            </div>
         </div>
     );
 };

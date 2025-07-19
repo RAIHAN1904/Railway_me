@@ -48,7 +48,8 @@ async function translateWords(words) {
             role: 'user',
             parts: [{
               text: `Translate the following words into Bangla and return only the translated words as a comma-separated string, 
-                without any explanations or additional text, do not use comma seperator for bangla numbers: ${wordsString}`
+                without any explanations or additional text, do not use comma seperator anywhere. strictly follow this, don't use
+                any comma in a word: ${wordsString}`
             }]
           }
         ]
@@ -162,12 +163,25 @@ router.post('/buy/confirmed-redirect', async (req, res) => {
 
   // these data will be printed on the ticket. so include as much as possible,
   // use gemini api to translate:
-  const date = new Date(`${journey_date}T${departure_time}`);
+  const journeyDateObj = new Date(journey_date);
   const now = new Date(); // current server time
+
+  const departureTimeObj = new Date(`${journey_date}T${departure_time}`);
+  const arrivalTimeObj = new Date(`${journey_date}T${arrival_time}`);
+  let arrivalDateForRedirect = new Date(journeyDateObj); 
+  if (arrivalTimeObj < departureTimeObj) {
+    arrivalDateForRedirect.setDate(arrivalDateForRedirect.getDate() + 1); // Add one day
+  }
+
+  const formattedArrivalTime = arrivalTimeObj.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true }).toLowerCase();
+  const formattedArrivalDate = arrivalDateForRedirect.toISOString().split('T')[0]; // YYYY-MM-DD
+  const arrival_date_time = `${formattedArrivalDate} ${formattedArrivalTime}`;
+  const service_charge = 20 * seat_ids.length;
 
   const params = new URLSearchParams({
     issue_date_time: `${now.toISOString().split('T')[0]} ${now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true }).toLowerCase()}`,
-    journey_date_time: `${journey_date} ${date.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true }).toLowerCase()}`,
+    journey_date_time: `${journey_date} ${departureTimeObj.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true }).toLowerCase()}`,
+    arrival_date_time: arrival_date_time,
     train_name_number: train_data.rows[0]?.name || 'No name available',
     from_station: route_data.rows[0]?.source_station,
     to_station: route_data.rows[0]?.destination_station,
@@ -176,8 +190,8 @@ router.post('/buy/confirmed-redirect', async (req, res) => {
     no_of_seats: seat_ids.length.toString(),
     fare: amount.toString(),
     vat: CalculateVat(amount, seat_class).toString(),
-    service_charge: '20',
-    total_fare: (Number(amount) + CalculateVat(amount, seat_class) + 20).toString(),
+    service_charge: service_charge.toString(),
+    total_fare: (Number(amount) + CalculateVat(amount, seat_class) + Number(service_charge)).toString(),
 
     // passenger info:
     passenger_name: passenger_data.rows[0]?.full_name,
@@ -206,8 +220,9 @@ router.post('/buy/confirmed-redirect', async (req, res) => {
   translatedParams.push(`pnr_number::${tran_id}`);
 
 
-  console.log('translated Params.............');
-  console.log(translatedParams);
+  // console.log('translated Params.............');
+  // console.log(translatedParams);
+
   const translatedMap = {};
   for (const item of translatedParams) {
     // const [keyValue] = item.split(',');
@@ -215,22 +230,22 @@ router.post('/buy/confirmed-redirect', async (req, res) => {
     translatedMap[key] = value;
   }
 
-  console.log('translated Map...............');
-  console.log(translatedMap);
+  // console.log('translated Map...............');
+  // console.log(translatedMap);
 
   const insertQuery = `
     INSERT INTO tickets (
-      pnr_number, issue_date_time, journey_date_time,
+      pnr_number, issue_date_time, journey_date_time, arrival_date_time,
       train_name_number, from_station, to_station, class_name, no_of_seats,
       fare, vat, service_charge, total_fare,
       passenger_name, identification_type, identification_number, mobile_number, coach_seat_names
-    ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)
+    ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18)
     RETURNING *;
   `;
 
   const insertValues = [
     translatedMap.pnr_number, translatedMap.issue_date_time,
-    translatedMap.journey_date_time,
+    translatedMap.journey_date_time, translatedMap.arrival_date_time,
     translatedMap.train_name_number, translatedMap.from_station, translatedMap.to_station,
     translatedMap.class_name, translatedMap.no_of_seats,
     translatedMap.fare, translatedMap.vat, translatedMap.service_charge, translatedMap.total_fare,
@@ -239,7 +254,7 @@ router.post('/buy/confirmed-redirect', async (req, res) => {
     translatedMap.coach_seat_names
   ];
 
-  console.log(insertValues);
+  // console.log(insertValues);
 
   await pool.query(insertQuery, insertValues);
   console.log(`Ticket data for PNR ${tran_id} saved to database, including translated details.`);
@@ -250,6 +265,7 @@ router.post('/buy/confirmed-redirect', async (req, res) => {
 
 router.get('/ticket-details/:pnr_number', authentication, async (req, res) => {
   const { pnr_number } = req.params;
+  console.log('ticket-details hit');
 
   try {
     const ticket_data_res = await pool.query(
@@ -263,9 +279,10 @@ router.get('/ticket-details/:pnr_number', authentication, async (req, res) => {
     }
 
     // The 'translated_details' will be returned as a JavaScript object/array directly from JSONB
-    const translatedTicketData = ticket_data_res.rows[0];
+    const ticketData = ticket_data_res.rows[0];
+    console.log(ticketData);
 
-    res.status(200).json(translatedTicketData); // Send the structured translated data directly
+    res.status(200).json(ticketData); // Send the structured translated data directly
 
   } catch (error) {
     console.error('Error fetching ticket details from DB:', error);

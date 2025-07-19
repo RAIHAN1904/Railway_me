@@ -5664,7 +5664,7 @@ CREATE TABLE IF NOT EXISTS tickets (
     pnr_number text,
     issue_date_time text,
     journey_date_time text,
-    arrival_time text,
+    arrival_date_time text,
     train_name_number text,
     from_station text,
     to_station text,
@@ -5685,3 +5685,9 @@ CREATE TABLE IF NOT EXISTS tickets (
 select * from tickets;
 -- Add an index for quicker lookup by pnr_number
 CREATE INDEX IF NOT EXISTS idx_tickets_pnr_number ON tickets (pnr_number);
+
+
+UPDATE passengers
+SET identification_number = '5568811335',
+    phone = '01521749668'
+WHERE passenger_id = 1;
