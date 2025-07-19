@@ -5,6 +5,8 @@ const router = express.Router();
 const pool = require("./db").default;
 const { randomUUID } = require('crypto');
 const axios = require('axios');
+// const pdfGenerator = require('./pdfGenerator'); // Our new PDF generator utility
+
 
 // Import your auth middleware
 const authentication = require('../middleware/authentication');
@@ -46,7 +48,7 @@ async function translateWords(words) {
             role: 'user',
             parts: [{
               text: `Translate the following words into Bangla and return only the translated words as a comma-separated string, 
-                without any explanations or additional text: ${wordsString}`
+                without any explanations or additional text, do not use comma seperator for bangla numbers: ${wordsString}`
             }]
           }
         ]
@@ -79,6 +81,7 @@ async function translateWords(words) {
 
 router.post('/ask-gemini', async (req, res) => {
   const words = req.body.words;
+  console.log('gemini translation hit.....');
 
   // Validate input
   if (!Array.isArray(words) || words.length === 0) {
@@ -90,6 +93,7 @@ router.post('/ask-gemini', async (req, res) => {
 
   try {
     const translatedWords = await translateWords(words);
+    console.log(translateWords);
     res.json(translatedWords); // Return raw array of translated words
   } catch (error) {
     console.error('Translation error:', error.message);
@@ -98,18 +102,8 @@ router.post('/ask-gemini', async (req, res) => {
 });
 
 const CalculateVat = (amount, seatClass) => {
-    if (seatClass.includes('AC')) return amount * 0.15; // 15% VAT for AC classes
-    return 0; // No VAT for others
-};
-// Function to format date and time
-const formatDateTime = (date) => {
-    const pad = (n) => n.toString().padStart(2, '0');
-    const day = pad(date.getDate());
-    const month = pad(date.getMonth() + 1);
-    const year = date.getFullYear();
-    const hours = pad(date.getHours());
-    const minutes = pad(date.getMinutes());
-    return `${day}-${month}-${year} ${hours}:${minutes}`;
+  if (seatClass.includes('AC')) return amount * 0.15; // 15% VAT for AC classes
+  return 0; // No VAT for others
 };
 
 router.post('/buy/confirmed-redirect', async (req, res) => {
@@ -133,7 +127,6 @@ router.post('/buy/confirmed-redirect', async (req, res) => {
   );
 
   const paymentData = response.data;
-  console.log(paymentData);
   if (paymentData.status !== 'VALID') {
     return res.status(400).json({ message: 'payment not verified' });
   }
@@ -144,8 +137,6 @@ router.post('/buy/confirmed-redirect', async (req, res) => {
     `select * from book_multiple_seats_for_passenger($1::int[], $2::int, $3::date, $4::int, $5::text)`,
     [seat_ids, parseInt(route_id), journey_date, parseInt(passenger_id), tran_id]
   );
-
-  console.log(booking_data);
 
   const train_data = await pool.query(
     `select * from trains where train_id = $1`,
@@ -164,35 +155,122 @@ router.post('/buy/confirmed-redirect', async (req, res) => {
     [passenger_id]
   )
 
+  const seat_data = await pool.query(
+    `select * from get_seat_details($1::int[])`,
+    [seat_ids]
+  )
+
   // these data will be printed on the ticket. so include as much as possible,
   // use gemini api to translate:
-  const date = new Date(`${journey_date.split("-").reverse().join("-")}T${departure_time}`);
+  const date = new Date(`${journey_date}T${departure_time}`);
+  const now = new Date(); // current server time
+
   const params = new URLSearchParams({
-    issue_date_time: new Date().toISOString(),
-    journey_date_time: `${journey_date}, ${date.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true }).toLowerCase()}`,
+    issue_date_time: `${now.toISOString().split('T')[0]} ${now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true }).toLowerCase()}`,
+    journey_date_time: `${journey_date} ${date.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true }).toLowerCase()}`,
     train_name_number: train_data.rows[0]?.name || 'No name available',
     from_station: route_data.rows[0]?.source_station,
     to_station: route_data.rows[0]?.destination_station,
     class_name: seat_class,
-    // coach_name:
+
     no_of_seats: seat_ids.length.toString(),
     fare: amount.toString(),
     vat: CalculateVat(amount, seat_class).toString(),
     service_charge: '20',
     total_fare: (Number(amount) + CalculateVat(amount, seat_class) + 20).toString(),
 
-
     // passenger info:
     passenger_name: passenger_data.rows[0]?.full_name,
     identification_type: 'NID',
     identification_number: passenger_data.rows[0]?.identification_number,
-    mobile_number: passenger_data.rows[0]?.phone,
-    pnr_number: tran_id
+    mobile_number: passenger_data.rows[0]?.phone
   });
 
-  console.log(params);
+  const keys = [];
+  const values = [];
 
-  res.redirect(`${frontend_url}/download-ticket?${params.toString()}`);
+  for (const [key, value] of params.entries()) {
+    keys.push(key);
+    values.push(value);
+  }
+
+  const banglaTranslations = await translateWords(values);
+  const translatedParams = [];
+  let tIndex = 0;
+
+  for (const key of keys) {
+    const value = params.get(key);
+    translatedParams.push(`${key}::${value},${banglaTranslations[tIndex++]}`);
+  }
+  translatedParams.push(`coach_seat_names::${seat_data.rows[0].get_seat_details}`);
+  translatedParams.push(`pnr_number::${tran_id}`);
+
+
+  console.log('translated Params.............');
+  console.log(translatedParams);
+  const translatedMap = {};
+  for (const item of translatedParams) {
+    // const [keyValue] = item.split(',');
+    const [key, value] = item.split('::');
+    translatedMap[key] = value;
+  }
+
+  console.log('translated Map...............');
+  console.log(translatedMap);
+
+  const insertQuery = `
+    INSERT INTO tickets (
+      pnr_number, issue_date_time, journey_date_time,
+      train_name_number, from_station, to_station, class_name, no_of_seats,
+      fare, vat, service_charge, total_fare,
+      passenger_name, identification_type, identification_number, mobile_number, coach_seat_names
+    ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)
+    RETURNING *;
+  `;
+
+  const insertValues = [
+    translatedMap.pnr_number, translatedMap.issue_date_time,
+    translatedMap.journey_date_time,
+    translatedMap.train_name_number, translatedMap.from_station, translatedMap.to_station,
+    translatedMap.class_name, translatedMap.no_of_seats,
+    translatedMap.fare, translatedMap.vat, translatedMap.service_charge, translatedMap.total_fare,
+    translatedMap.passenger_name, translatedMap.identification_type,
+    translatedMap.identification_number, translatedMap.mobile_number,
+    translatedMap.coach_seat_names
+  ];
+
+  console.log(insertValues);
+
+  await pool.query(insertQuery, insertValues);
+  console.log(`Ticket data for PNR ${tran_id} saved to database, including translated details.`);
+
+  res.redirect(`${frontend_url}/download-ticket?pnr_number=${tran_id}`);
+});
+
+
+router.get('/ticket-details/:pnr_number', authentication, async (req, res) => {
+  const { pnr_number } = req.params;
+
+  try {
+    const ticket_data_res = await pool.query(
+      `SELECT * FROM tickets
+       WHERE pnr_number = $1`,
+      [pnr_number]
+    );
+
+    if (ticket_data_res.rows.length === 0) {
+      return res.status(404).json({ message: 'Ticket not found or unauthorized access.' });
+    }
+
+    // The 'translated_details' will be returned as a JavaScript object/array directly from JSONB
+    const translatedTicketData = ticket_data_res.rows[0];
+
+    res.status(200).json(translatedTicketData); // Send the structured translated data directly
+
+  } catch (error) {
+    console.error('Error fetching ticket details from DB:', error);
+    res.status(500).json({ message: 'Server error while fetching ticket details.' });
+  }
 });
 
 
@@ -203,7 +281,6 @@ async function getSSLCommerzLink(passenger_id, price, seats, route_id, details_s
   )
 
   const passenger = passengerData.rows[0];
-  console.log(passenger);
   let seat_string = '';
   for (const seat of seats) {
     seat_string = seat_string.concat(seat);
@@ -264,9 +341,7 @@ router.post('/buy', authentication, async (req, res) => {
 
   const details_string = `${journey_date},${seat_class},${train_id},${departure_time},${arrival_time}`;
   console.log('buy hit');
-  console.log(passenger_id);
 
-  // console.log(req.body);
 
   const oneSeatPrice = await pool.query(
     `SELECT get_route_price($1, $2)`,
@@ -274,7 +349,6 @@ router.post('/buy', authentication, async (req, res) => {
   );
 
   const totalPrice = oneSeatPrice.rows[0].get_route_price * seats.length;
-  console.log('Total price:', totalPrice);
 
   const GatewayPageURL = await getSSLCommerzLink(passenger_id, totalPrice, seats, route_id, details_string);
   if (GatewayPageURL == null) {
@@ -298,7 +372,6 @@ router.post('/search', authentication, async (req, res) => { // Apply the 'authe
     }
 
     route_id = routeData.rows[0].route_id;
-    console.log(route_id);
 
     const available_seats = await pool.query(
       `select * from get_available_seats_by_route($1, $2)`,
@@ -319,7 +392,7 @@ router.post('/search', authentication, async (req, res) => { // Apply the 'authe
 router.post('/train-route-details', async (req, res) => {
   // Access train_id and train_name from req.body for POST requests
   let { train_id, train_name } = req.body;
-  console.log("hit route details");
+  console.log("route details hit");
 
   try {
     const stationsData = await pool.query(`SELECT * FROM get_train_schedule($1,$2)`, [train_id, train_name]);

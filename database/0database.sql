@@ -155,8 +155,7 @@ END;
 $$ LANGUAGE plpgsql;
 
 
-
-drop function get_passenger_details(int);
+select * from seat_bookings;
 
 CREATE OR REPLACE FUNCTION get_passenger_details(
     p_passenger_id INT
@@ -5614,3 +5613,75 @@ SELECT
     END as is_window
 FROM coaches c
 CROSS JOIN generate_series(1, c.total_seats) gs(num);
+
+
+CREATE OR REPLACE FUNCTION get_seat_details(seat_ids int[])
+RETURNS TEXT AS $$
+DECLARE
+    result TEXT := '';
+    coach_rec RECORD;
+BEGIN
+    IF seat_ids IS NULL OR array_length(seat_ids, 1) IS NULL THEN
+        RETURN '';
+    END IF;
+
+    FOR coach_rec IN
+        SELECT 
+            c.coach_number,
+            string_agg(s.seat_number, ', ' ORDER BY s.seat_number::text) as seat_numbers
+        FROM seats s
+        JOIN coaches c ON s.coach_id = c.coach_id
+        WHERE s.seat_id = ANY(seat_ids)
+        GROUP BY c.coach_number, c.coach_id
+        ORDER BY c.coach_number
+    LOOP
+        IF result != '' THEN
+            result := result || ', ';
+        END IF;
+
+        result := result || coach_rec.coach_number || '(' || coach_rec.seat_numbers || ')';
+    END LOOP;
+    
+    RETURN result;
+END;
+$$ LANGUAGE plpgsql;
+
+-- Example usage:
+SELECT get_seat_details(ARRAY[4681, 4687]);
+-- Expected output: ac_b_1(1, 2, 3), ac_B_2(57),
+
+
+select * from seat_bookings;
+-- {S_CHAIR_1-24D,S_CHAIR_1-25D}
+
+
+
+drop table tickets;
+
+
+CREATE TABLE IF NOT EXISTS tickets (
+    ticket_id SERIAL PRIMARY KEY,
+    pnr_number text,
+    issue_date_time text,
+    journey_date_time text,
+    arrival_time text,
+    train_name_number text,
+    from_station text,
+    to_station text,
+    class_name text,
+    no_of_seats text,
+    fare text,
+    vat text,
+    service_charge text,
+    total_fare text,
+    passenger_name text,
+    identification_type text,
+    identification_number text,
+    mobile_number text,
+    coach_seat_names TEXT NOT NULL, -- Keep this for the specific coach/seat string
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+
+select * from tickets;
+-- Add an index for quicker lookup by pnr_number
+CREATE INDEX IF NOT EXISTS idx_tickets_pnr_number ON tickets (pnr_number);
