@@ -41,16 +41,15 @@ CREATE TABLE trains (
     journey_duration TIME,
     source_id INT NULL,
     destination_id INT NULL,
-    stop_sequence INT[], 
+    stop_sequence INT[], -- array of station_ids where the train stops
     admin_id INT Default 1,
     description TEXT default 'Bangladesh Railway',
     FOREIGN KEY (admin_id) REFERENCES admins(admin_id),
     FOREIGN KEY (source_id) REFERENCES stations(station_id),
     FOREIGN KEY (destination_id) REFERENCES stations(station_id)
 );
-
-
-
+ALTER TABLE trains
+ADD COLUMN off_day TEXT;
 
 
 CREATE TABLE schedules (
@@ -62,9 +61,6 @@ CREATE TABLE schedules (
     FOREIGN KEY (station_id) REFERENCES stations(station_id),
     FOREIGN KEY (train_id) REFERENCES trains(train_id)
 );
-
-
-
 
 
 CREATE TABLE routes (
@@ -131,6 +127,29 @@ CREATE TABLE seat_bookings (
     FOREIGN KEY (seat_id) REFERENCES seats(seat_id),
     FOREIGN KEY (route_id) REFERENCES routes(route_id),
     FOREIGN KEY (passenger_id) REFERENCES passengers(passenger_id)
+);
+
+CREATE TABLE IF NOT EXISTS tickets (
+    ticket_id SERIAL PRIMARY KEY,
+    pnr_number text,
+    issue_date_time text,
+    journey_date_time text,
+    arrival_date_time text,
+    train_name_number text,
+    from_station text,
+    to_station text,
+    class_name text,
+    no_of_seats text,
+    fare text,
+    vat text,
+    service_charge text,
+    total_fare text,
+    passenger_name text,
+    identification_type text,
+    identification_number text,
+    mobile_number text,
+    coach_seat_names TEXT NOT NULL, -- Keep this for the specific coach/seat string
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 
 -- drop table seat_bookings cascade;
@@ -317,17 +336,38 @@ END;
 $$ LANGUAGE plpgsql;
 
 
-CREATE OR REPLACE FUNCTION get_available_seats_by_route(
+select * from routes where source_id = 71 and destination_id = 76; -- dhaka to domar
+select * from stations;
+select * from get_seats(768, '2025-08-01');
+
+
+
+
+CREATE OR REPLACE FUNCTION get_seats(
     p_route_id INT,
     p_travel_date DATE
 ) RETURNS JSONB AS $$
+DECLARE
+    v_route_source_id INT;
+    v_route_destination_id INT;
 BEGIN
+    -- Get the source and destination IDs for the given route
+    SELECT source_id, destination_id
+    INTO v_route_source_id, v_route_destination_id
+    FROM routes
+    WHERE route_id = p_route_id;
+
+    -- If the route doesn't exist, return an empty JSONB object or an error message
+    IF v_route_source_id IS NULL THEN
+        RETURN jsonb_build_object('message', 'Route not found', 'route_id', p_route_id);
+    END IF;
+
     RETURN (
         SELECT jsonb_build_object(
             'message', 'Available seats found for the route',
             'journey_date', p_travel_date,
             'route_id', p_route_id,
-            'trains', jsonb_agg(
+            'trains', COALESCE(jsonb_agg(
                 jsonb_build_object(
                     'train_id', t.train_id,
                     'train_name', t.name,
@@ -408,17 +448,20 @@ BEGIN
                         AND get_seat_price(p_route_id, c.coach_type) > 0
                     )
                 )
-            )
+            ) FILTER (WHERE t.train_id IS NOT NULL), '[]'::jsonb)
         )
-        FROM routes r
-        JOIN trains t ON t.source_id = r.source_id AND t.destination_id = r.destination_id
-        LEFT JOIN schedules sch_src ON sch_src.train_id = t.train_id AND sch_src.station_id = r.source_id
-        LEFT JOIN schedules sch_dest ON sch_dest.train_id = t.train_id AND sch_dest.station_id = r.destination_id
-        WHERE r.route_id = p_route_id
+        FROM trains t
+        JOIN schedules sch_src ON sch_src.train_id = t.train_id AND sch_src.station_id = v_route_source_id
+        JOIN schedules sch_dest ON sch_dest.train_id = t.train_id AND sch_dest.station_id = v_route_destination_id
+        WHERE
+            -- Check if both source and destination are in the stop_sequence
+            v_route_source_id = ANY(t.stop_sequence) AND
+            v_route_destination_id = ANY(t.stop_sequence) AND
+            -- Check if the source appears before the destination in the stop_sequence
+            array_position(t.stop_sequence, v_route_source_id) < array_position(t.stop_sequence, v_route_destination_id)
     );
 END;
 $$ LANGUAGE plpgsql;
-
 
 
 
@@ -469,131 +512,6 @@ END;
 $$ LANGUAGE plpgsql;
 
 
--- Create corrected function with proper return structure
-CREATE OR REPLACE FUNCTION get_train_schedule(
-    p_train_id INTEGER DEFAULT NULL,
-    p_train_name TEXT DEFAULT NULL
-)
-RETURNS TABLE (
-    train_id INTEGER,
-    train_name TEXT,
-    station_sequence INTEGER,
-    station_name TEXT,
-    arrival_time TIME,
-    departure_time TIME,
-    travel_time_to_next TEXT,
-    next_station TEXT
-) 
-LANGUAGE plpgsql
-AS $$
-BEGIN
-    RETURN QUERY
-    WITH train_stations AS (
-        -- Get source station (sequence 2)
-        SELECT 
-            t.train_id,
-            t.name,
-            2 as sequence_order,
-            t.source_id as station_id
-        FROM trains t
-        WHERE (p_train_id IS NULL OR t.train_id = p_train_id)
-            AND (p_train_name IS NULL OR t.name ILIKE '%' || p_train_name || '%')
-            AND t.source_id IS NOT NULL
-        
-        UNION ALL
-        
-        -- Get middle stations from stop_sequence array
-        SELECT 
-            t.train_id,
-            t.name,
-            generate_subscripts(t.stop_sequence, 1) + 2 as sequence_order,
-            t.stop_sequence[generate_subscripts(t.stop_sequence, 1)] as station_id
-        FROM trains t
-        WHERE (p_train_id IS NULL OR t.train_id = p_train_id)
-            AND (p_train_name IS NULL OR t.name ILIKE '%' || p_train_name || '%')
-            AND t.stop_sequence IS NOT NULL
-            AND array_length(t.stop_sequence, 1) > 0
-        
-        UNION ALL
-        
-        -- Get destination station (last sequence)
-        SELECT 
-            t.train_id,
-            t.name,
-            COALESCE(array_length(t.stop_sequence, 1), 0) + 3 as sequence_order,
-            t.destination_id as station_id
-        FROM trains t
-        WHERE (p_train_id IS NULL OR t.train_id = p_train_id)
-            AND (p_train_name IS NULL OR t.name ILIKE '%' || p_train_name || '%')
-            AND t.destination_id IS NOT NULL
-    ),
-    complete_schedule AS (
-        SELECT 
-            ts.train_id,
-            ts.name,
-            ts.sequence_order,
-            st.name as station_name,
-            CASE 
-                WHEN ts.sequence_order = 2 THEN NULL
-                ELSE s.arrival_time
-            END as arrival_time,
-            CASE 
-                WHEN ts.sequence_order = (
-                    SELECT MAX(ts2.sequence_order) 
-                    FROM train_stations ts2 
-                    WHERE ts2.train_id = ts.train_id
-                ) THEN NULL
-                ELSE COALESCE(s.departure_time, s.arrival_time)
-            END as departure_time
-        FROM train_stations ts
-        JOIN stations st ON ts.station_id = st.station_id
-        LEFT JOIN schedules s ON s.train_id = ts.train_id AND s.station_id = ts.station_id
-    ),
-    schedule_with_next AS (
-        SELECT 
-            cs.train_id,
-            cs.name,
-            cs.sequence_order,
-            cs.station_name,
-            cs.arrival_time,
-            cs.departure_time,
-            LEAD(cs.station_name) OVER (PARTITION BY cs.train_id ORDER BY cs.sequence_order) as next_station_name,
-            LEAD(cs.arrival_time) OVER (PARTITION BY cs.train_id ORDER BY cs.sequence_order) as next_arrival_time
-        FROM complete_schedule cs
-    )
-    SELECT 
-        swn.train_id,
-        swn.name as train_name,
-        swn.sequence_order as station_sequence,
-        swn.station_name,
-        swn.arrival_time,
-        swn.departure_time,
-        CASE 
-            WHEN swn.next_arrival_time IS NOT NULL AND swn.departure_time IS NOT NULL
-            THEN 
-                -- Handle day boundary crossing
-                CASE 
-                    WHEN swn.next_arrival_time < swn.departure_time
-                    THEN 
-                        EXTRACT(HOUR FROM (swn.next_arrival_time + INTERVAL '24 hours' - swn.departure_time)) || 'h ' || 
-                        EXTRACT(MINUTE FROM (swn.next_arrival_time + INTERVAL '24 hours' - swn.departure_time)) || 'm'
-                    ELSE 
-                        EXTRACT(HOUR FROM (swn.next_arrival_time - swn.departure_time)) || 'h ' || 
-                        EXTRACT(MINUTE FROM (swn.next_arrival_time - swn.departure_time)) || 'm'
-                END
-            ELSE 'Final Destination'
-        END as travel_time_to_next,
-        swn.next_station_name as next_station
-    FROM schedule_with_next swn
-    WHERE swn.station_name IS NOT NULL
-        AND swn.next_station_name IS NOT NULL
-        AND swn.station_name != swn.next_station_name
-    ORDER BY swn.train_id, swn.sequence_order;
-END;
-$$;
-
-
-
 select * from trains;
 select * from coaches where train_id = 805;
 select * from seats where coach_id = 25;
@@ -607,6 +525,196 @@ select * from routes where source_id = 71 and destination_id = 58;
 
 select * from book_seats('{1495, 1496}', 758, '2025-08-01', 1, 'xd34', 1, 1200);
 SELECT * from check_seat_availability(758, 1495, '2025-08-01');
+
+select * from passengers;
+drop function get_train_information(text);
+
+select * from seat_bookings limit 100000;
+select * from tickets;
+select * from refund_ticket_pg(3);
+select * from routes where route_id = 306;
+select * from stations where station_id = 65;
+
+SELECT get_passenger_tickets(1);
+CREATE OR REPLACE FUNCTION refund_ticket_pg(p_ticket_id INTEGER)
+RETURNS JSONB AS $$
+DECLARE
+    v_pnr_number VARCHAR;
+    v_fare_text TEXT; -- Variable to store the fare as text
+    v_fare REAL;      -- Variable to store the parsed real fare
+    rows_updated INTEGER;
+    rows_deleted INTEGER;
+BEGIN
+    -- 1. Get the PNR number and fare (as text) from the tickets table using the ticket_id
+    SELECT pnr_number, fare INTO v_pnr_number, v_fare_text
+    FROM tickets
+    WHERE ticket_id = p_ticket_id;
+
+    -- Check if the ticket_id exists
+    IF v_pnr_number IS NULL THEN
+        RAISE NOTICE 'Ticket ID % not found in the tickets table.', p_ticket_id;
+        -- Return JSON with status FALSE and fare_paid NULL if ticket not found
+        RETURN jsonb_build_object('status', FALSE, 'fare_paid', NULL);
+    END IF;
+
+    -- Split the fare_text by comma and take the first part, then cast to REAL
+    -- This handles cases like "216.00,২১৬.০০" by taking "216.00"
+    BEGIN
+        v_fare := (SPLIT_PART(v_fare_text, ',', 1))::REAL;
+    EXCEPTION
+        WHEN invalid_text_representation THEN
+            RAISE NOTICE 'Invalid fare format for Ticket ID %: "%". Could not convert to real.', p_ticket_id, v_fare_text;
+            RETURN jsonb_build_object('status', FALSE, 'fare_paid', NULL);
+    END;
+
+    -- 2. Mark the ticket as refunded in seat_bookings
+    UPDATE seat_bookings
+    SET is_refund = TRUE
+    WHERE pnr = v_pnr_number;
+
+    GET DIAGNOSTICS rows_updated = ROW_COUNT;
+    RAISE NOTICE 'Updated % rows in seat_bookings for PNR %', rows_updated, v_pnr_number;
+
+    -- 3. Delete the ticket from the tickets table
+    DELETE FROM tickets
+    WHERE ticket_id = p_ticket_id;
+
+    GET DIAGNOSTICS rows_deleted = ROW_COUNT;
+    RAISE NOTICE 'Deleted % row(s) from tickets for Ticket ID %', rows_deleted, p_ticket_id;
+
+    -- Return JSON with status TRUE and the retrieved fare on success
+    RETURN jsonb_build_object('status', TRUE, 'fare_paid', v_fare);
+
+EXCEPTION
+    WHEN OTHERS THEN
+        RAISE NOTICE 'An error occurred during refund processing for Ticket ID %: %', p_ticket_id, SQLERRM;
+        -- Return JSON with status FALSE and fare_paid NULL if an error occurs
+        RETURN jsonb_build_object('status', FALSE, 'fare_paid', NULL);
+END;
+$$ LANGUAGE plpgsql;
+
+
+
+CREATE OR REPLACE FUNCTION get_passenger_tickets(p_passenger_id INT)
+RETURNS JSON AS $$
+BEGIN
+  RETURN (
+    SELECT json_agg(t)
+    FROM (
+      SELECT
+        distinct ticket_id AS ticket_id,
+        pnr_number,
+        issue_date_time,
+        journey_date_time,
+        arrival_date_time,
+        train_name_number,
+        from_station,
+        to_station,
+        class_name,
+        no_of_seats::TEXT AS no_of_seats,
+        fare::TEXT AS fare,
+        vat::TEXT AS vat,
+        service_charge::TEXT AS service_charge,
+        total_fare::TEXT AS total_fare,
+        passenger_name,
+        identification_type,
+        identification_number,
+        mobile_number,
+        coach_seat_names,
+        created_at
+
+      FROM tickets join seat_bookings on tickets.pnr_number = seat_bookings.pnr
+      WHERE passenger_id = p_passenger_id
+      ORDER BY created_at DESC
+    ) t
+  );
+END;
+$$ LANGUAGE plpgsql;
+
+
+
+
+
+
+select * from get_train_information('CHILAHATI EXPRESS (805)');
+CREATE OR REPLACE FUNCTION get_train_information(p_train_name TEXT)
+RETURNS JSONB AS $$
+DECLARE
+    v_train_id INT;
+    v_train_name TEXT;
+    v_total_journey_duration TIME;
+    v_off_day TEXT; -- Declare variable for off_day
+    v_result_json JSONB; -- Declare a variable to hold the final JSONB output
+BEGIN
+    SELECT
+        t.train_id,
+        t.name,
+        t.journey_duration,
+        COALESCE(t.off_day, 'Fri') -- Fetch off_day, default to 'Fri' if NULL
+    INTO
+        v_train_id, v_train_name, v_total_journey_duration, v_off_day
+    FROM
+        trains t
+    WHERE
+        t.name = p_train_name;
+
+    IF v_train_id IS NULL THEN
+        RETURN NULL;
+    END IF;
+
+    -- Assign the result of the WITH query to the v_result_json variable
+    WITH ordered_schedules AS (
+        SELECT
+            s.station_id,
+            st.name AS station_name,
+            s.arrival_time,
+            s.departure_time,
+            COALESCE(s.departure_time - s.arrival_time, '0 seconds'::INTERVAL) AS current_halt_duration,
+            LAG(s.departure_time) OVER (ORDER BY array_position(tr.stop_sequence, s.station_id)) AS prev_departure_time,
+            array_position(tr.stop_sequence, s.station_id) AS stop_order
+        FROM
+            schedules s
+        JOIN
+            trains tr ON s.train_id = tr.train_id
+        JOIN
+            stations st ON s.station_id = st.station_id
+        WHERE
+            tr.train_id = v_train_id
+        ORDER BY
+            array_position(tr.stop_sequence, s.station_id)
+    ),
+    stops_json_array AS (
+        SELECT
+            jsonb_agg(
+                jsonb_build_object(
+                    'station_name', os.station_name,
+                    'arrival_time', os.arrival_time,
+                    'departure_time', os.departure_time,
+                    'halt_duration', os.current_halt_duration,
+                    'duration_from_previous_station',
+                    CASE
+                        WHEN os.stop_order = 1 THEN NULL
+                        WHEN os.arrival_time IS NOT NULL AND os.prev_departure_time IS NOT NULL THEN (os.arrival_time - os.prev_departure_time)
+                        ELSE NULL
+                    END
+                ) ORDER BY os.stop_order
+            ) AS stops_array
+        FROM
+            ordered_schedules os
+    )
+    SELECT
+        jsonb_build_object(
+            'train_name', v_train_name,
+            'train_id', v_train_id,
+            'total_journey_duration', v_total_journey_duration,
+            'off_day', v_off_day, -- Include off_day here
+            'stops', (SELECT stops_array FROM stops_json_array)
+        )
+    INTO v_result_json; -- Assign the result here
+
+    RETURN v_result_json; -- Return the variable
+END;
+$$ LANGUAGE plpgsql;
 
 
 
@@ -5659,28 +5767,7 @@ select * from seat_bookings;
 drop table tickets;
 
 
-CREATE TABLE IF NOT EXISTS tickets (
-    ticket_id SERIAL PRIMARY KEY,
-    pnr_number text,
-    issue_date_time text,
-    journey_date_time text,
-    arrival_date_time text,
-    train_name_number text,
-    from_station text,
-    to_station text,
-    class_name text,
-    no_of_seats text,
-    fare text,
-    vat text,
-    service_charge text,
-    total_fare text,
-    passenger_name text,
-    identification_type text,
-    identification_number text,
-    mobile_number text,
-    coach_seat_names TEXT NOT NULL, -- Keep this for the specific coach/seat string
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
-);
+
 
 select * from tickets;
 -- Add an index for quicker lookup by pnr_number

@@ -143,7 +143,7 @@ const UpdatePassword = () => {
   };
 
   const handleGoHome = () => {
-    navigate('/'); // Navigate to the home page
+    navigate('/home'); // Navigate to the home page
   };
 
   const errors = validateForm();

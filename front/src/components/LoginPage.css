@@ -26,6 +26,22 @@ body {
     overflow: hidden;
 }
 
+.back-button {
+  background: none;
+  border: none;
+  color: #14d95c;
+  font-size: 1rem;
+  font-weight: 600;
+  margin-bottom: 10px;
+  cursor: pointer;
+  transition: color 0.2s ease;
+}
+
+.back-button:hover {
+  color: #1d4ed8;
+}
+
+
 /* Top gold stripe */
 .login-container::before {
     content: '';
@@ -101,7 +117,7 @@ input[type="password"]:focus {
 
 /* Login button */
 .login-button {
-    background-color: #007bff;
+    background-color: #15cb61;
     color: #fff;
     padding: 14px 20px;
     border: none;
@@ -134,7 +150,7 @@ input[type="password"]:focus {
 .register-link {
     background: none;
     border: none;
-    color: #007bff;
+    color: #0fce55;
     cursor: pointer;
     text-decoration: underline;
     font-weight: bold;

@@ -5,8 +5,6 @@ const router = express.Router();
 const pool = require("./db").default;
 const { randomUUID } = require('crypto');
 const axios = require('axios');
-// const pdfGenerator = require('./pdfGenerator'); // Our new PDF generator utility
-
 
 // Import your auth middleware
 const authentication = require('../middleware/authentication');
@@ -21,8 +19,6 @@ const gemini_api_key = process.env.GEMINI_API_KEY;
 const frontend_url = process.env.FRONTEND_URL;
 const backend_url = process.env.BACKEND_URL;
 
-const jwt_secret_key = process.env.JWT_SECRET_KEY;
-
 
 function generateRandId() {
   return randomUUID().slice(0, 8).toUpperCase();
@@ -32,12 +28,21 @@ async function translateWords(words) {
   if (!Array.isArray(words) || words.length === 0) {
     throw new Error('Input must be a non-empty array of words');
   }
-  // Filter out invalid or empty words and join valid ones into a comma-separated string
-  const validWords = words.filter(word => typeof word === 'string' && word.trim() !== '');
+
+  const validWords = words.filter(word => {
+    const stringWord = String(word); // Convert to string
+    return stringWord.trim() !== '';
+  });
+
   if (validWords.length === 0) {
-    throw new Error('No valid words provided');
+    console.warn("No translatable words found after processing input array.");
+    return words.map(() => ''); // Return an array of empty strings for original input
   }
-  const wordsString = validWords.join(',');
+
+  // Use a distinct, unlikely separator for joining to prevent issues with commas in original text.
+  // Then instruct the model to use the same separator for its output.
+  const customSeparator = "###SEP###"; // A unique string unlikely to appear in natural text
+  const wordsString = validWords.join(customSeparator);
 
   try {
     const response = await axios.post(
@@ -47,9 +52,15 @@ async function translateWords(words) {
           {
             role: 'user',
             parts: [{
-              text: `Translate the following words into Bangla and return only the translated words as a comma-separated string, 
-                without any explanations or additional text, do not use comma seperator anywhere. strictly follow this, don't use
-                any comma in a word: ${wordsString}`
+              text: `Translate the following items into Bengali (Bangla).
+              Each item is separated by "${customSeparator}".
+              Your response **must** maintain this exact separator between each translated item.
+              Do **not** add any additional text, explanations, or numbers (like "1.", "2.").
+              Do **not** use commas within any translated word or number.
+              Do **not** include the original text in your response, only the translations.
+
+              Items to translate:
+              ${wordsString}`
             }]
           }
         ]
@@ -57,34 +68,37 @@ async function translateWords(words) {
     );
 
     const translatedString = response.data.candidates?.[0]?.content?.parts?.[0]?.text || '';
-    // Split the response back into an array, preserving order
-    const translatedWords = translatedString.split(',').map(word => word.trim());
 
-    // Create result array, filling in 'Invalid or empty word' for any invalid inputs
+    // Split using the custom separator
+    const translatedWords = translatedString.split(customSeparator).map(word => word.trim());
+
+    // Map the translated words back to the original `words` array,
+    // handling cases where an original word was invalid or no translation was returned.
     const result = [];
     let translatedIndex = 0;
-    for (const word of words) {
-      if (typeof word !== 'string' || word.trim() === '') {
-        result.push('Invalid or empty word');
-      } else {
-        result.push(translatedWords[translatedIndex] || 'Translation not available');
+    for (const originalWord of words) {
+      const processedOriginalWord = String(originalWord).trim();
+      if (processedOriginalWord === '') {
+        result.push(''); // Return empty string for truly empty original inputs
+      } else if (translatedIndex < translatedWords.length) {
+        result.push(translatedWords[translatedIndex]);
         translatedIndex++;
+      } else {
+        result.push('Translation not available'); // Fallback if translation is missing
       }
     }
-
     return result;
+
   } catch (error) {
     console.error('Error translating words:', error.response?.data || error.message);
     return words.map(() => 'Translation error');
   }
 }
 
-
 router.post('/ask-gemini', async (req, res) => {
   const words = req.body.words;
   console.log('gemini translation hit.....');
 
-  // Validate input
   if (!Array.isArray(words) || words.length === 0) {
     return res.status(400).json({
       error: 'Bad Request',
@@ -94,18 +108,34 @@ router.post('/ask-gemini', async (req, res) => {
 
   try {
     const translatedWords = await translateWords(words);
-    console.log(translateWords);
-    res.json(translatedWords); // Return raw array of translated words
+    res.json(translatedWords); 
   } catch (error) {
     console.error('Translation error:', error.message);
     res.status(500).json({ error: 'Error processing translations' });
   }
 });
 
+
 const CalculateVat = (amount, seatClass) => {
-  if (seatClass.includes('AC')) return amount * 0.15; // 15% VAT for AC classes
-  return 0; // No VAT for others
+  const lowerSeatClass = seatClass.toLowerCase();
+
+  let vatRate = 0;
+
+  if (lowerSeatClass.includes('ac')) {
+    vatRate = 0.15;
+  } else if (lowerSeatClass.includes('f_birth') || lowerSeatClass.includes('f_chair') || lowerSeatClass.includes('f_seat')) {
+    vatRate = 0.10;
+  } else if (lowerSeatClass.includes('snigdha')) {
+    vatRate = 0.075;
+  } else if (lowerSeatClass.includes('shovan') || lowerSeatClass.includes('s_chair')) {
+    vatRate = 0.05;
+  } else {
+    vatRate = 0;
+  }
+
+  return amount * vatRate;
 };
+
 
 router.post('/buy/confirmed-redirect', async (req, res) => {
   const { val_id, amount, value_a, value_b, value_c, value_d, tran_id } = req.body;
@@ -257,7 +287,7 @@ router.post('/buy/confirmed-redirect', async (req, res) => {
   // console.log(insertValues);
 
   await pool.query(insertQuery, insertValues);
-  console.log(`Ticket data for PNR ${tran_id} saved to database, including translated details.`);
+  // console.log(`Ticket data for PNR ${tran_id} saved to database, including translated details.`);
 
   res.redirect(`${frontend_url}/download-ticket?pnr_number=${tran_id}`);
 });
@@ -280,7 +310,7 @@ router.get('/ticket-details/:pnr_number', authentication, async (req, res) => {
 
     // The 'translated_details' will be returned as a JavaScript object/array directly from JSONB
     const ticketData = ticket_data_res.rows[0];
-    console.log(ticketData);
+    // console.log(ticketData);
 
     res.status(200).json(ticketData); // Send the structured translated data directly
 
@@ -375,7 +405,7 @@ router.post('/buy', authentication, async (req, res) => {
   return res.status(200).json({ url: GatewayPageURL });
 });
 
-router.post('/search', authentication, async (req, res) => { // Apply the 'authentication' middleware here
+router.post('/search', authentication, async (req, res) => { 
   let { source_station, destination_station, journey_date } = req.body;
   console.log('search hit');
 
@@ -391,29 +421,33 @@ router.post('/search', authentication, async (req, res) => { // Apply the 'authe
     route_id = routeData.rows[0].route_id;
 
     const available_seats = await pool.query(
-      `select * from get_available_seats_by_route($1, $2)`,
+      // `select * from get_available_seats_by_route($1, $2)`,
+      `select * from get_seats($1, $2)`,
       [route_id, journey_date]
     );
 
+    // console.log(available_seats.rows[0]);
+
     return res.status(200).json({
       message: 'the following seats found...', journey_date: journey_date,
-      route_id: route_id, trains: available_seats.rows[0].get_available_seats_by_route.trains
+      route_id: route_id, trains: available_seats.rows[0].get_seats.trains
     });
   } catch (err) {
-    console.error('Error in /search endpoint:', err); // Log the actual error for debugging
+    console.error('Error in /search endpoint:', err); 
     return res.status(500).json({ message: 'Server error while searching for tickets' });
   }
 });
 
 
-router.post('/train-route-details', async (req, res) => {
-  // Access train_id and train_name from req.body for POST requests
-  let { train_id, train_name } = req.body;
-  console.log("route details hit");
+router.post('/train-information', async (req, res) => {
+  let { train_name } = req.body;
+  console.log("train-information hit");
 
   try {
-    const stationsData = await pool.query(`SELECT * FROM get_train_schedule($1,$2)`, [train_id, train_name]);
-    return res.status(200).json(stationsData.rows);
+    const stationsData = await pool.query(`SELECT * FROM get_train_information($1)`,
+      [train_name]);
+    // console.log(stationsData.rows[0].get_train_information);
+    return res.status(200).json(stationsData.rows[0].get_train_information);
   } catch (err) {
     return res.status(500).json({ message: 'Server error while searching Details' });
   }
@@ -427,6 +461,18 @@ router.get('/stations', async (req, res) => {
   } catch (error) {
     console.error(error);
     res.status(500).json({ message: 'Failed to fetch stations', error: error.message });
+  }
+});
+
+router.get('/get-trains', async(req, res) => {
+  try {
+    const response = await pool.query(`select name from trains`);
+    const trains = response.rows;
+    // console.log(trains);
+    return res.status(200).json({trains, status: true });
+
+  } catch (error) {
+    res.status(500).json({message: 'failed to fetch trains', status: false});
   }
 });
 

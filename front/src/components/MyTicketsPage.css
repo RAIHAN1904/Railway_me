@@ -1,0 +1,366 @@
+/* MyTicketsPage.css */
+
+/* General Container Styling */
+.journey-details-container {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    background-color: #f0f2f5;
+    font-family: 'Arial', sans-serif;
+    color: #333;
+    padding-bottom: 20px; /* Add some padding at the bottom */
+    
+    /* --- MODIFIED STYLES FOR WIDER LAYOUT --- */
+    width: 90%; /* Take up 90% of its parent's width */
+    max-width: 1400px; /* Allow it to expand significantly wider, e.g., 1400px */
+    min-width: 320px; /* Keep a sensible minimum width for very small screens */
+    margin: 0 auto; /* Center the container horizontally */
+    box-sizing: border-box; /* Include padding and border in the element's total width and height */
+    /* --- END MODIFIED STYLES --- */
+}
+
+/* Header Section */
+.journey-details-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 15px 20px;
+    background-color: #ffffff;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+    position: sticky;
+    top: 0;
+    z-index: 1000;
+}
+
+.journey-details-back-button,
+.journey-details-account-button {
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 5px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.2s ease-in-out;
+}
+
+.journey-details-back-button:hover,
+.journey-details-account-button:hover {
+    transform: scale(1.1);
+}
+
+.journey-details-title-icon-wrapper {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-grow: 1; /* Allows the title/icon to take available space */
+}
+
+/* Tab Navigation */
+.journey-details-tab-navigation {
+    display: flex;
+    justify-content: center;
+    margin-top: 20px;
+    background-color: #ffffff;
+    border-radius: 10px;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+    margin: 20px 20px 0; /* Adjust margin for overall layout */
+    overflow: hidden; /* Ensures border-radius is applied correctly */
+}
+
+.journey-details-tab-button {
+    flex: 1;
+    padding: 15px 0;
+    border: none;
+    background-color: #f8f8f8;
+    color: #555;
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    border-bottom: 3px solid transparent;
+}
+
+.journey-details-tab-button.active {
+    background-color: #e0f2fe; /* Lighter blue for active tab background */
+    color: #2563eb; /* Darker blue for active tab text */
+    border-bottom-color: #2563eb; /* Blue underline for active tab */
+    font-weight: 700;
+}
+
+.journey-details-tab-button:hover:not(.active) {
+    background-color: #eff6ff;
+    color: #1e40af;
+}
+
+/* Scrollable Content Area */
+.journey-details-scroll-content {
+    flex-grow: 1;
+    overflow-y: auto;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 15px; /* Space between cards */
+}
+
+/* Message Styling (Loading, Error, No trips) */
+.journey-details-message {
+    text-align: center;
+    padding: 30px;
+    font-size: 1.1rem;
+    color: #666;
+    background-color: #ffffff;
+    border-radius: 8px;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.08);
+    margin-top: 20px;
+}
+
+.journey-details-message.error {
+    color: #dc2626;
+    background-color: #fee2e2;
+    border: 1px solid #ef4444;
+}
+
+.journey-details-card {
+    background-color: #ffffff;
+    border-radius: 12px;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+
+    /* Add below for adjustable width behavior */
+    width: 700px;
+    max-width: 100%;
+    align-self: center; /* Center the card inside the scrollable content */
+    box-sizing: border-box;
+}
+
+
+.journey-details-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.15);
+}
+
+/* Card Header (Train Name & Estimated Bookings) */
+.journey-details-card-header {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    border-bottom: 1px solid #eee;
+    padding-bottom: 15px;
+}
+
+.journey-details-train-name {
+    font-size: 1.4rem;
+    font-weight: 700;
+    color: #2a6fdb; /* A distinct blue for train name */
+    margin: 0;
+}
+
+.journey-details-estimated-bookings {
+    display: flex;
+    align-items: center;
+    font-size: 0.85rem;
+    color: #6b7280;
+}
+
+/* Journey Route Info */
+.journey-details-route-info {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 0;
+}
+
+.journey-details-station-block {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+    /* Adjusted flex-basis to allow more even distribution in wider layout */
+    flex-basis: 30%; /* Slightly reduce to give more space for duration */
+}
+
+.journey-details-station-block.arrival {
+    align-items: flex-end;
+}
+
+.journey-details-label {
+    font-size: 0.8rem;
+    color: #999;
+    text-transform: uppercase;
+    font-weight: 500;
+}
+
+.journey-details-station-name {
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: #333;
+    text-align: center; /* Adjust for better alignment if needed */
+}
+
+.journey-details-time {
+    font-size: 0.9rem;
+    color: #555;
+    font-weight: 500;
+}
+
+.journey-details-duration-arrow {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    /* Adjusted flex-basis to give more space for duration in wider layout */
+    flex-basis: 40%; /* More space for the arrow and duration line */
+    text-align: center;
+}
+
+.journey-details-arrow-icon {
+    color: #059669; /* Green for the arrow */
+}
+
+.journey-details-duration {
+    font-size: 0.85rem;
+    color: #666;
+    font-weight: 500;
+}
+
+/* Booking Summary */
+.journey-details-booking-summary {
+    display: flex;
+    justify-content: space-between;
+    padding: 15px 0;
+    border-top: 1px dashed #eee;
+    margin-top: 10px;
+}
+
+.journey-details-summary-item {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.journey-details-label-text {
+    font-size: 0.85rem;
+    color: #777;
+    font-weight: 500;
+}
+
+.journey-details-value-text {
+    font-size: 1rem;
+    font-weight: 600;
+    color: #333;
+}
+
+.journey-details-fare-text {
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: #059669; /* Green for fare */
+}
+
+/* Passenger Details (New Section) */
+.journey-details-passenger-details {
+    display: flex;
+    justify-content: space-between;
+    padding: 10px 0;
+    border-top: 1px dashed #eee;
+}
+
+/* Status Button */
+.journey-details-status-button {
+    padding: 12px 20px;
+    border-radius: 8px;
+    font-weight: 700;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.journey-details-status-button.cancellable {
+    background-color: #ef4444; /* Red for cancellable */
+    color: #ffffff;
+    border: 1px solid #dc2626;
+}
+
+.journey-details-status-button.cancellable:hover {
+    background-color: #dc2626;
+    box-shadow: 0 4px 10px rgba(239, 68, 68, 0.3);
+}
+
+.journey-details-status-button.non-cancellable {
+    background-color: #e2e8f0; /* Gray for non-cancellable */
+    color: #64748b;
+    border: 1px solid #cbd5e1;
+    cursor: not-allowed;
+}
+
+/* Responsive adjustments */
+@media (max-width: 600px) {
+    .journey-details-container {
+        width: 100%; /* Full width on very small screens */
+        padding: 0 15px 20px; /* Adjust padding for small screens */
+    }
+
+    .journey-details-header {
+        padding: 10px 15px;
+    }
+
+    .journey-details-tab-navigation {
+        margin: 15px 0 0; /* Remove horizontal margin as container is 100% width */
+    }
+
+    .journey-details-scroll-content {
+        padding: 15px 0; /* Adjust padding for small screens */
+    }
+
+    .journey-details-card {
+        padding: 15px;
+    }
+
+    .journey-details-train-name {
+        font-size: 1.2rem;
+    }
+
+    .journey-details-route-info {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 10px;
+    }
+
+    .journey-details-station-block,
+    .journey-details-station-block.arrival {
+        align-items: center;
+        flex-basis: auto;
+    }
+
+    .journey-details-duration-arrow {
+        flex-direction: row;
+        gap: 10px;
+        width: 100%;
+        justify-content: center;
+        margin: 5px 0;
+        flex-basis: auto;
+    }
+
+    .journey-details-booking-summary,
+    .journey-details-passenger-details {
+        flex-direction: column;
+        gap: 10px;
+        align-items: center;
+    }
+
+    .journey-details-summary-item {
+        align-items: center;
+    }
+
+    .journey-details-status-button {
+        width: 100%;
+    }
+}

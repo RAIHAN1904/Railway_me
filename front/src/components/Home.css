@@ -1,91 +1,135 @@
 /* General Body and HTML styles */
-html, body {
-    margin: 0;
-    padding: 0;
-    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-    background-color: #f0f2f5; /* Light gray background for the page */
-    color: #333; /* Dark gray for general text */
-    overflow-x: hidden; /* Prevent horizontal scroll */
-}
+
+/* /* html, body { */
+    /* margin: 0; */
+    /* padding: 0; */
+    /* font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; */
+    /* background-color: #f0f2f5; Light gray background for the page */
+    /* color: #333; Dark gray for general text */
+    /* overflow-x: hidden; Prevent horizontal scroll */
+/* } */ 
 
 .site-home {
     display: flex;
     flex-direction: column;
     min-height: 100vh;
-    width: 100%; /* Ensure it takes full width */
+    background-color: #f0f2f5; /* Light gray background for the page */
+    color: #333; /* Dark gray for general text */
+    font-family: 'Segoe UI', 'Roboto', 'Helvetica Neue', Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
 }
 
-/* Navbar styles */
+/* --- Header Styles (Synchronized with TrainInformationPage.css) --- */
 .navbar {
     background-color: #2E8B57; /* Dark green background (Sea Green) */
     color: white;
-    padding: 15px 0;
     box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
     flex-shrink: 0; /* Prevent shrinking */
+    
+    /* Flexbox for main navbar layout */
+    display: flex;
+    justify-content: space-between; /* Pushes brand, nav links, and account icon to edges */
+    align-items: center; /* Vertically centers items */
+    padding: 15px 40px; /* Consistent horizontal padding */
 }
 
 .nav-container {
-    max-width: 1200px;
-    margin: 0 auto;
-    display: flex;
-    justify-content: space-between;
+    /* This now primarily holds the 'brand' link. */
+    display: flex; 
     align-items: center;
-    padding: 0 20px; /* Add padding to sides */
+    /* max-width, margin: 0 auto; removed as .navbar manages the full width */
 }
 
-.brand {
-    color: white;
-    text-decoration: none;
-    font-size: 1.8em;
-    font-weight: bold;
-}
 
 .nav-links {
     list-style: none;
     margin: 0;
     padding: 0;
     display: flex;
-    align-items: center; /* Align items vertically */
-    gap: 20px; /* Space between links */
+    align-items: center;
+    gap: 20px; /* Space between individual nav items */
 }
 
-.nav-links li {
-    display: inline;
-}
-
-.nav-links a {
+.nav-links .nav-item {
     color: white;
     text-decoration: none;
     font-weight: 500;
     transition: color 0.3s ease;
     padding: 5px 0;
+    position: relative;
+    white-space: nowrap; /* Prevent items from wrapping prematurely */
 }
 
-.nav-links a:hover {
+.nav-links .nav-item:hover {
     color: #90EE90; /* Light Green on hover */
 }
 
-/* Account Icon Button */
+/* Active link style - assuming Home is active here, you might need a JS logic to apply 'active' class dynamically */
+.nav-links .nav-item.active {
+    color: #90EE90; /* Active link color */
+    font-weight: 600;
+}
+
+.nav-links .nav-item.active::after {
+    content: '';
+    position: absolute;
+    bottom: -5px;
+    left: 0;
+    width: 100%;
+    height: 2px;
+    background-color: #90EE90; /* Active indicator color */
+}
+
+/* Account icon/Login/Register container */
 .account-icon-container {
     display: flex;
     align-items: center;
+    gap: 15px; /* Space between username (if shown) and icon/login buttons */
 }
 
 .account-icon-button {
     background: none;
     border: none;
     cursor: pointer;
-    padding: 0; /* Remove default button padding */
+    padding: 0;
     display: flex;
     align-items: center;
     justify-content: center;
-    color: white; /* Icon color */
-    transition: color 0.3s ease;
+    border-radius: 50%;
+    width: 35px;
+    height: 35px;
+    background-color: rgba(255, 255, 255, 0.2); /* Slightly transparent white */
+    transition: background-color 0.2s ease;
 }
 
 .account-icon-button:hover {
-    color: #90EE90; /* Light Green on hover */
+    background-color: rgba(255, 255, 255, 0.3);
 }
+
+/* Specific styles for Login/Register links in account-icon-container */
+/* These styles target the Link components inside account-icon-container */
+.account-icon-container .nav-item { /* Changed from .nav-links .nav-item to be more specific */
+    color: white; /* Maintain white color for login/register */
+    text-decoration: none;
+    font-weight: 500;
+    transition: color 0.3s ease;
+    padding: 5px 10px; /* Add some padding to make them clickable */
+    border: 1px solid rgba(255, 255, 255, 0.5); /* Subtle border */
+    border-radius: 5px;
+    position: static; /* Remove relative positioning for these specific items */
+}
+
+.account-icon-container .nav-item:hover {
+    color: #90EE90;
+    border-color: #90EE90;
+}
+
+/* If you need to make the default Link elements behave like buttons */
+.account-icon-container .nav-item::after { /* Ensure the active indicator is not shown on Login/Register */
+    content: none;
+}
+
 
 /* Main Content area */
 .main-content {
@@ -138,7 +182,6 @@ html, body {
     align-items: center;
 }
 
-/* --- FIXES START HERE --- */
 .search-form input[type="text"],
 .search-form input[type="date"],
 .search-form select {
@@ -163,7 +206,6 @@ html, body {
     background-size: 16px; /* Size the arrow */
     padding-right: 35px; /* Make space for the arrow */
 }
-/* --- FIXES END HERE --- */
 
 
 .search-form input[type="text"]:focus,
@@ -324,18 +366,36 @@ html, body {
 
 
 /* Responsive adjustments */
-@media (max-width: 768px) {
-    .nav-links {
+@media (max-width: 992px) { /* Added a new breakpoint for better consistency */
+    .navbar {
         flex-direction: column;
-        gap: 10px;
-        align-items: flex-end; /* Align links to the right */
+        gap: 15px;
+        padding: 10px 20px;
     }
 
-    .nav-links li {
-        margin: 0;
+    .nav-links {
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 15px;
     }
 
-    .nav-container {
+    .account-icon-container {
+        margin-top: 10px;
+    }
+}
+
+@media (max-width: 768px) {
+    .navbar {
+        padding: 10px 15px;
+    }
+    .brand {
+        font-size: 1.5em;
+    }
+    .nav-links .nav-item {
+        font-size: 0.9em;
+    }
+
+    .nav-container { /* This block might not be needed if .navbar handles flex-direction column */
         flex-direction: column;
         align-items: center;
         gap: 15px;
@@ -365,11 +425,11 @@ html, body {
 
 @media (max-width: 480px) {
     .brand {
-        font-size: 1.5em;
+        font-size: 1.5em; /* Already 1.5em from 768px, no change */
     }
 
     .nav-links a {
-        font-size: 0.9em;
+        font-size: 0.9em; /* Already 0.9em from 768px, no change */
     }
 
     .search-section h2 {

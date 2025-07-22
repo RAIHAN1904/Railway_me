@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import './LoginPage.css';
-const backend_url = process.env.REACT_APP_BACKEND_URL; 
+const backend_url = process.env.REACT_APP_BACKEND_URL;
 
 export default function LoginPage() {
   const navigate = useNavigate();
@@ -42,7 +42,7 @@ export default function LoginPage() {
         try {
           const errObj = JSON.parse(text);
           msg = errObj.message || errObj.error || msg;
-        } catch {}
+        } catch { }
         setError(msg);
         return;
       }
@@ -64,19 +64,10 @@ export default function LoginPage() {
         localStorage.setItem('loginTimestamp', Date.now().toString());
 
         setError(`Login Success! ID: ${payload.id}`);
-        navigate('/');
+        navigate('/home');
       } else {
         setError('No token returned from server');
       }
-
-      // const passengerId = data.user?.id;
-      // if (passengerId) {
-      //   localStorage.setItem('passengerId', passengerId);
-      //   localStorage.setItem('isLoggedIn', 'true');
-      //   localStorage.setItem('loginTimestamp', Date.now().toString());
-      // }
-      // setError(`Login Success! ID: ${passengerId || 'N/A'}`);
-      // setTimeout(() => navigate('/'), 1000);
     } catch {
       setError('Server error. Try again later.');
     }
@@ -84,7 +75,9 @@ export default function LoginPage() {
 
   return (
     <div className="login-container">
-      <h2>Welcome Aboard!</h2>
+      <button className="back-button" onClick={() => navigate(-1)}>
+        ← Back
+      </button>
       <p className="subtitle">Login to Bangladesh Railway Ticketing</p>
 
       {error && <p className="error-message">{error}</p>}

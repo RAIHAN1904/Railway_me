@@ -166,12 +166,11 @@ const DownloadTicket = () => {
                 <tr><td className="table-cell-label">No. of Seats</td><td className="table-cell-value">{seatsParsed.en} ({seatsParsed.bn})</td></tr>
                 <tr><td className="table-cell-label">No. of Adult Passenger(s)</td><td className="table-cell-value">{seatsParsed.en} ({seatsParsed.bn})</td></tr>
                 <tr><td className="table-cell-label">Fare</td><td className="table-cell-value">BDT {fareParsed.en} ({fareParsed.bn} টাকা)</td></tr>
-                <tr><td className="table-cell-label">VAT</td><td className="table-cell-value">BDT {vatParsed.en} ({vatParsed.bn})</td></tr>
+                <tr><td className="table-cell-label">VAT</td><td className="table-cell-value">BDT {vatParsed.en} ({vatParsed.bn} টাকা)</td></tr>
                 <tr><td className="table-cell-label">Service Charge</td><td className="table-cell-value">BDT {serviceParsed.en} ({serviceParsed.bn} টাকা)</td></tr>
-                <tr className="total-row"><td className="table-cell-label">Total Fare**</td><td className="table-cell-value">BDT {totalParsed.en} ({totalParsed.bn})</td></tr>
+                <tr className="total-row"><td className="table-cell-label">Total Fare**</td><td className="table-cell-value">BDT {totalParsed.en} ({totalParsed.bn} টাকা)</td></tr>
               </tbody>
             </table>
-            <p className="disclaimer">** Total Fare includes BDT 50 Bedding Charges per seat for AC_B and F_BERTH seat classes.</p>
           </div>
 
           <div className="section-block">
@@ -186,7 +185,7 @@ const DownloadTicket = () => {
               </tbody>
             </table>
           </div>
-
+          
           <div className="note-box">
             <h4 className="note-title">Please Note / খেয়াল করুন:</h4>
             <ul className="note-list">

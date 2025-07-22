@@ -3,35 +3,49 @@ const express = require('express');
 const router = express.Router();
 const pool = require('./db').default; // Assuming this is correct for your setup
 const bcrypt = require('bcryptjs');
-const jwt = require('jsonwebtoken'); // Import jsonwebtoken
-const jwt_secret_key = process.env.JWT_SECRET_KEY;
+const nodemailer = require('nodemailer');
+const authentication = require('../middleware/authentication');
 
-const authMiddleware = (req, res, next) => {
-    // Get token from header
-    const authHeader = req.headers['authorization'];
-    if (!authHeader) {
-        return res.status(401).json({ message: 'Authorization token not provided' });
-    }
+// const authMiddleware = (req, res, next) => {
+//     // Get token from header
+//     const authHeader = req.headers['authorization'];
+//     if (!authHeader) {
+//         return res.status(401).json({ message: 'Authorization token not provided' });
+//     }
 
-    const token = authHeader.split(' ')[1]; // Expects "Bearer TOKEN"
-    if (!token) {
-        return res.status(401).json({ message: 'Token format is "Bearer <token>"' });
-    }
+//     const token = authHeader.split(' ')[1]; // Expects "Bearer TOKEN"
+//     if (!token) {
+//         return res.status(401).json({ message: 'Token format is "Bearer <token>"' });
+//     }
 
-    try {
-        const decoded = jwt.verify(token, jwt_secret_key);
-        req.user = decoded; 
-        next(); 
-    } catch (err) {
-        console.error("JWT Verification Error:", err.message);
-        return res.status(403).json({ message: 'Invalid or expired token' });
-    }
-};
+//     try {
+//         const decoded = jwt.verify(token, jwt_secret_key);
+//         req.user = decoded; 
+//         next(); 
+//     } catch (err) {
+//         console.error("JWT Verification Error:", err.message);
+//         return res.status(403).json({ message: 'Invalid or expired token' });
+//     }
+// };
 
 // Apply authMiddleware to routes that require authentication
 // For example, both /user-account and /update-user-account should be protected.
 
-router.post('/update-password', authMiddleware, async (req, res) => {
+const transporter = nodemailer.createTransport({
+    service: 'gmail', // or your email provider
+    auth: {
+        user: process.env.EMAIL_SENDER,        // Your email address
+        pass: process.env.EMAIL_SENDER_PASS    // App-specific password
+    }
+});
+
+function capitalize(str) {
+    if (typeof str !== 'string') return '';
+    return str.charAt(0).toUpperCase() + str.slice(1).toLowerCase();
+}
+
+
+router.post('/update-password', authentication, async (req, res) => {
     // req.user.id will contain the passenger_id from the token
     const { password } = req.body;
     const id = req.user.id; // Get ID from token payload
@@ -41,10 +55,10 @@ router.post('/update-password', authMiddleware, async (req, res) => {
         const hashedPassword = await bcrypt.hash(password, salt);
 
         const response = await pool.query(
-          `UPDATE passengers
+            `UPDATE passengers
           SET password = $1
-          WHERE passenger_id = $2`, 
-          [hashedPassword, id]
+          WHERE passenger_id = $2`,
+            [hashedPassword, id]
         );
         console.log(response);
         res.status(200).json({ message: 'Password updated successfully', status: true });
@@ -54,20 +68,21 @@ router.post('/update-password', authMiddleware, async (req, res) => {
     }
 });
 
+
 function getNameParts(fullName) {
-    const nameParts = fullName.split(' ');
-    const firstName = nameParts[0];
-    const lastName = nameParts[1];
+    const nameParts = fullName.trim().split(/\s+/);
+    const lastName = nameParts.pop();
+    const firstName = nameParts.join(' ');
     return {
-        firstName: firstName,
-        lastName: lastName
+        firstName: capitalize(firstName),
+        lastName: capitalize(lastName)
     };
 }
 
-router.post('/update-user-account', authMiddleware, async (req, res) => {
-    // No longer needing 'id' from req.body
+
+router.post('/update-user-account', authentication, async (req, res) => {
     const { name, email, phone, address, postal_code, city } = req.body;
-    const id = req.user.id; // Get ID from token payload
+    const id = req.user.id;
 
     const nameParts = getNameParts(name);
 
@@ -82,8 +97,8 @@ router.post('/update-user-account', authMiddleware, async (req, res) => {
                 address = $5,
                 postal_code = $6,
                 city = $7
-            WHERE passenger_id = $8`, 
-            [ nameParts.firstName, nameParts.lastName, email, phone, address, postal_code, city, id ]
+            WHERE passenger_id = $8`,
+            [nameParts.firstName, nameParts.lastName, email, phone, address, postal_code, city, id]
         );
         res.status(200).json({ message: 'Account updated successfully', status: true });
     } catch (error) {
@@ -92,25 +107,19 @@ router.post('/update-user-account', authMiddleware, async (req, res) => {
     }
 });
 
-router.get('/purchase-history/:id', authMiddleware, async (req, res) => { // Consider using req.user.id here too
-    // For consistency and security, you might want to use the ID from the token here
-    // rather than the URL parameter, if this route is for the currently logged-in user.
-    // const passenger_id = req.user.id; // Use this instead of req.params.id for protected routes
-    const passenger_id = req.params.id; // Keep if this route is for admin to view any user's history
-    console.log(passenger_id);
+router.get('/my-tickets', authentication, async (req, res) => {
+    const passenger_id = req.user.id;
 
     try {
-        const result = await pool.query('SELECT * FROM get_passenger_journey_details($1)', [ parseInt(passenger_id) ]);
-        res.json(result.rows); 
+        const result = await pool.query('SELECT * FROM get_passenger_tickets($1)', [parseInt(passenger_id)]);
+        res.json(result.rows[0].get_passenger_tickets);
     } catch (err) {
         res.status(500).json({ error: 'Internal server error' });
     }
 });
 
-router.post('/user-account', authMiddleware, async (req, res) => {
-    // No longer needing 'passenger_id' from req.body
-    const passenger_id = req.user.id; // Get the ID from the decoded token
-    console.log("Received passenger_id from token:", passenger_id);
+router.post('/user-account', authentication, async (req, res) => {
+    const passenger_id = req.user.id;
 
     try {
         const passengerData = await pool.query(
@@ -134,10 +143,7 @@ router.post('/user-account', authMiddleware, async (req, res) => {
             city
         } = passengerData.rows[0];
 
-        const capitalize = (str) =>
-            typeof str === 'string' ? str.charAt(0).toUpperCase() + str.slice(1).toLowerCase() : '';
-
-        const full_name = capitalize(first_name + ' ' + last_name);
+        const full_name = first_name + ' ' + last_name;
         const formattedDateOfBirth = date_of_birth
             ? new Date(date_of_birth).toISOString().split('T')[0]
             : null;
@@ -160,11 +166,62 @@ router.post('/user-account', authMiddleware, async (req, res) => {
     }
 });
 
+router.post('/cancel-ticket', authentication, async (req, res) => {
+    const { ticket_id } = req.body;
+    const email_id = req.user.email;
+    const passenger_name = req.user.username;
+    console.log('cancel-ticket hit');
+    try {
+        const cancellation_data = await pool.query(
+            `select * from refund_ticket_pg($1)`, [ticket_id]
+        );
+        const refunded = cancellation_data.rows[0].refund_ticket_pg.status;
+        const fare_amount = cancellation_data.rows[0].refund_ticket_pg.fare_paid;
+        console.log(refunded, fare_amount);
+        if (refunded) {
+            const mailOptions = {
+                from: process.env.EMAIL_SENDER,
+                to: email_id,
+                subject: '🎫 Your Ticket Refund is on the way...',
+                html: `
+                    <div style="font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f9f9f9; padding: 30px;">
+                        <div style="max-width: 600px; margin: auto; background-color: white; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); overflow: hidden;">
+                            <div style="background-color: #004aad; padding: 20px; color: white; text-align: center;">
+                                <h2>Your Refund Has Been Initiated</h2>
+                            </div>
+                            <div style="padding: 20px; color: #333;">
+                                <p>Hello <strong>Mr. ${passenger_name}</strong>,</p>
+                                <p>We wanted to let you know that your ticket with ID <strong>#${ticket_id}</strong> has been successfully cancelled and is now under refund process.</p>
+                                <p>You will receive <strong>BDT ${fare_amount}</strong> refunded to your original payment method shortly.</p>
 
-function capitalize(str) {
-    if (typeof str !== 'string') return '';
-    return str.charAt(0).toUpperCase() + str.slice(1).toLowerCase();
-}
+                                <hr style="margin: 20px 0; border: none; border-top: 1px solid #ddd;">
+
+                                <p style="font-size: 14px; color: #666;">
+                                    If you have any questions or concerns, feel free to reply to this email or contact our support team.
+                                </p>
+
+                                <p style="margin-top: 30px;">Thank you for choosing our service!</p>
+                                <p style="font-weight: bold; color: #004aad;">Team Railway</p>
+                            </div>
+                            <div style="background-color: #f0f0f0; padding: 10px; text-align: center; font-size: 12px; color: #999;">
+                                &copy; 2025 Railway Ticketing System. All rights reserved.
+                            </div>
+                        </div>
+                    </div>`
+            };
+
+
+            await transporter.sendMail(mailOptions);
+
+            return res.status(200).json({ message: 'refund successful you will get an email shortly' });
+        } else {
+            return res.status(404).json({ message: 'ticket cancellation failed' });
+        }
+    } catch (error) {
+        console.log(error);
+        return res.status(500);
+    }
+});
 
 
 module.exports = router;

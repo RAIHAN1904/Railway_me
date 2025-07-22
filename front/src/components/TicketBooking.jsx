@@ -5,6 +5,7 @@ import axios from 'axios';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faRightLeft } from '@fortawesome/free-solid-svg-icons';
 // import { route } from '../../../backend/search';
+const backend_url = process.env.REACT_APP_BACKEND_URL;
 
 
 const TicketBooking = () => {
@@ -70,7 +71,7 @@ const TicketBooking = () => {
  useEffect(() => {
     const fetchTrainData = async () => {
       try {
-        const response = await axios.post('http://localhost:8080/service/search', {
+        const response = await axios.post(`${backend_url}/service/search`, {
           source_station: fromStation,
           destination_station: toStation,
           journey_date: journeyDate,
