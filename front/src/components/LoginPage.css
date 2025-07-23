@@ -1,52 +1,62 @@
-/* General body styling for the entire app */
+/* LoginPage.css */
+
+/* Center entire app */
 body {
     margin: 0;
     font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-    background-color: #f0f2f5; /* Light grey background for the whole page */
+    background-color: #f0f2f5;
     color: #333;
     display: flex;
     justify-content: center;
     align-items: center;
-    min-height: 100vh; /* Ensure it takes full viewport height */
-    overflow: hidden; /* Prevent scrollbars if content is slightly larger */
+    min-height: 100vh;
 }
 
-/* Remove railway-theme-wrapper specific styling as it's no longer needed */
-/* If you had a .railway-theme-wrapper in your JSX, remove its corresponding CSS */
-/* .railway-theme-wrapper {
-    // ... remove this block
-} */
-
-/* Login Container - the card/box itself */
+/* Login card */
 .login-container {
-    background: #ffffff; /* Solid white background */
+    background: #fff;
     padding: 40px;
-    border-radius: 12px; /* Softer corners */
-    box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1); /* Lighter, subtle shadow */
-    text-align: center;
+    border-radius: 12px;
+    box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
     width: 100%;
-    max-width: 400px; /* Constrain width for better appearance */
-    border: 1px solid #ddd; /* A subtle light grey border */
-    position: relative; /* For the gold stripe */
-    overflow: hidden; /* Ensures no content spills out of rounded corners */
+    max-width: 400px;
+    position: relative;
+    text-align: center;
+    border: 1px solid #ddd;
+    overflow: hidden;
 }
 
-/* Retain the gold stripe at the top */
+.back-button {
+  background: none;
+  border: none;
+  color: #14d95c;
+  font-size: 1rem;
+  font-weight: 600;
+  margin-bottom: 10px;
+  cursor: pointer;
+  transition: color 0.2s ease;
+}
+
+.back-button:hover {
+  color: #1d4ed8;
+}
+
+
+/* Top gold stripe */
 .login-container::before {
     content: '';
     position: absolute;
     top: 0;
     left: 0;
     right: 0;
-    height: 10px; /* A stripe at the top, like a train stripe */
-    background-color: #e6b32b; /* Gold/brass color */
+    height: 10px;
+    background-color: #e6b32b;
     border-top-left-radius: 10px;
     border-top-right-radius: 10px;
 }
 
-
-h2 {
-    color: #333; /* Darker text for headings */
+/* Heading + subtitle */
+.login-container h2 {
     margin-bottom: 10px;
     font-size: 2.2em;
     font-weight: bold;
@@ -54,16 +64,16 @@ h2 {
 }
 
 .subtitle {
-    color: #777; /* Slightly lighter gray for subtitle */
     margin-bottom: 25px;
     font-size: 1.1em;
-    font-style: italic; /* Keep italic for a refined look */
+    color: #777;
+    font-style: italic;
 }
 
-/* Error Message - Keep as is (from railway theme, it was good) */
+/* Error message */
 .error-message {
-    color: #d32f2f; /* Red */
-    background-color: #ffebee; /* Light red background */
+    color: #d32f2f;
+    background-color: #ffebee;
     border: 1px solid #ef9a9a;
     padding: 10px;
     border-radius: 5px;
@@ -71,61 +81,57 @@ h2 {
     font-size: 0.9em;
 }
 
-/* Form and Input Styling - Keep as is (from railway theme, it was good) */
+/* Form layout */
 form {
     display: flex;
     flex-direction: column;
-    gap: 20px; /* Space between input groups */
-}
-
-.input-group {
-    text-align: left; /* Align label and input to the left */
+    gap: 20px;
+    text-align: left;
 }
 
 .input-group label {
     display: block;
     margin-bottom: 8px;
-    color: #555; /* Slightly softer label color */
+    color: #555;
     font-weight: bold;
     font-size: 0.95em;
 }
 
 input[type="text"],
 input[type="password"] {
-    width: calc(100% - 20px); /* Account for padding */
+    width: 100%;
     padding: 12px 10px;
-    border: 1px solid #ccc; /* Standard light grey border */
+    border: 1px solid #ccc;
     border-radius: 8px;
     font-size: 1em;
-    color: #333;
-    transition: border-color 0.3s ease, box-shadow 0.3s ease;
-    background-color: #ffffff; /* White background for inputs */
+    background-color: #fff;
+    transition: border-color 0.3s, box-shadow 0.3s;
 }
 
 input[type="text"]:focus,
 input[type="password"]:focus {
-    border-color: #007bff; /* A standard blue on focus */
-    box-shadow: 0 0 0 3px rgba(0, 123, 255, 0.25); /* Soft blue glow */
+    border-color: #007bff;
+    box-shadow: 0 0 0 3px rgba(0, 123, 255, 0.25);
     outline: none;
 }
 
-/* Login Button - Keep enhanced styling */
+/* Login button */
 .login-button {
-    background-color: #007bff; /* A standard blue */
-    color: white;
+    background-color: #15cb61;
+    color: #fff;
     padding: 14px 20px;
     border: none;
     border-radius: 8px;
     cursor: pointer;
     font-size: 1.1em;
     font-weight: bold;
-    transition: background-color 0.3s ease, transform 0.2s ease;
-    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1); /* Lighter shadow */
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+    transition: background-color 0.3s, transform 0.2s;
     margin-top: 15px;
 }
 
 .login-button:hover {
-    background-color: #0056b3; /* Darker blue on hover */
+    background-color: #0056b3;
     transform: translateY(-2px);
 }
 
@@ -133,33 +139,34 @@ input[type="password"]:focus {
     transform: translateY(0);
 }
 
-/* Register Link - Keep enhanced styling */
+/* Register link */
 .register-text {
     margin-top: 30px;
     color: #555;
     font-size: 0.95em;
+    text-align: center;
 }
 
 .register-link {
     background: none;
     border: none;
-    color: #007bff; /* Standard blue for the link */
+    color: #0fce55;
     cursor: pointer;
     text-decoration: underline;
     font-weight: bold;
     font-size: 1em;
     padding: 0;
-    transition: color 0.3s ease;
+    transition: color 0.3s;
 }
 
 .register-link:hover {
-    color: #0056b3; /* Darker blue on hover */
+    color: #0056b3;
 }
 
-/* Responsive adjustments */
+/* Mobile adjustments */
 @media (max-width: 600px) {
     .login-container {
-        margin: 20px; /* Add margin on smaller screens */
+        margin: 20px;
         padding: 30px 20px;
     }
 }

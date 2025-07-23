@@ -1,0 +1,494 @@
+import React, { useEffect, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+
+const TicketBooking = () => {
+  const navigate = useNavigate();
+  
+  // Hardcoded sample data with different formats to demonstrate flexibility
+  const [trains, setTrains] = useState([]);
+  const [fromStation, setFromStation] = useState('Dhaka');
+  const [toStation, setToStation] = useState('Chittagong');
+  const [seatsCount, setSeatsCount] = useState({});
+
+  // Sample API response data - matches your actual API format
+  const sampleApiResponse = {
+    "message": "the following seats found...",
+    "journey_date": "2025-06-15",
+    "route_id": 758,
+    "trains": [
+      {
+        "coaches": [
+          {
+            "coach_type": "ac_b",
+            "coach_number": "AC_B_1",
+            "available_seats": [
+              {
+                "price": 2283,
+                "seat_id": 1441,
+                "is_booked": false,
+                "is_window": false,
+                "seat_number": "1LB"
+              },
+              {
+                "price": 2283,
+                "seat_id": 1442,
+                "is_booked": false,
+                "is_window": false,
+                "seat_number": "1MB"
+              },
+              {
+                "price": 665,
+                "seat_id": 119572,
+                "is_booked": false,
+                "is_window": true,
+                "seat_number": "25D"
+              }
+            ],
+            "total_available_seats": 100
+          },
+          {
+            "coach_type": "snigdha",
+            "coach_number": "SNIGDHA_1",
+            "available_seats": [
+              {
+                "price": 1334,
+                "seat_id": 2001,
+                "is_booked": false,
+                "is_window": true,
+                "seat_number": "A1"
+              }
+            ],
+            "total_available_seats": 21
+          }
+        ],
+        "train_id": 765,
+        "train_name": "NILSAGAR EXPRESS (765)",
+        "arrival_time": "16:00:00",
+        "departure_time": "06:45:00",
+        "journey_duration": "09:15:00"
+      }
+    ]
+  };
+
+  // Convert API response to normalized train data
+  const normalizeApiResponse = (apiResponse) => {
+    if (!apiResponse || !apiResponse.trains) return [];
+    
+    return apiResponse.trains.map(train => {
+      // Convert time format from 24h to 12h
+      const formatTime = (timeString) => {
+        const [hours, minutes] = timeString.split(':');
+        const hour = parseInt(hours);
+        const ampm = hour >= 12 ? 'PM' : 'AM';
+        const displayHour = hour % 12 || 12;
+        return `${displayHour}:${minutes} ${ampm}`;
+      };
+
+      // Group coaches by type and get pricing info
+      const coachGroups = {};
+      
+      train.coaches?.forEach(coach => {
+        const coachType = coach.coach_type;
+        if (!coachGroups[coachType]) {
+          coachGroups[coachType] = {
+            total_seats: 0,
+            available_seats: 0,
+            prices: new Set(),
+            coach_numbers: []
+          };
+        }
+        
+        coachGroups[coachType].total_seats += coach.total_available_seats || 0;
+        coachGroups[coachType].available_seats += coach.available_seats?.filter(seat => !seat.is_booked).length || 0;
+        coachGroups[coachType].coach_numbers.push(coach.coach_number);
+        
+        // Collect unique prices for this coach type
+        coach.available_seats?.forEach(seat => {
+          coachGroups[coachType].prices.add(seat.price);
+        });
+      });
+
+      // Convert coach groups to classes format
+      const classes = Object.entries(coachGroups).map(([coachType, data]) => {
+        const prices = Array.from(data.prices);
+        const avgPrice = prices.length > 0 ? Math.round(prices.reduce((a, b) => a + b, 0) / prices.length) : 0;
+        
+        // Format coach type name
+        const formatCoachType = (type) => {
+          const typeMap = {
+            'ac_b': 'AC CABIN',
+            'ac_s': 'AC CHAIR',
+            'snigdha': 'SNIGDHA', 
+            's_chair': 'S. CHAIR',
+            'shovan': 'SHOVAN'
+          };
+          return typeMap[type.toLowerCase()] || type.toUpperCase();
+        };
+
+        return {
+          class_name: formatCoachType(coachType),
+          total_cost: avgPrice,
+          available_seats: data.available_seats,
+          coach_type: coachType,
+          coach_numbers: data.coach_numbers
+        };
+      });
+
+      return {
+        train_id: train.train_id,
+        train_name: train.train_name,
+        departure_time: formatTime(train.departure_time),
+        arriving_time: formatTime(train.arrival_time),
+        duration: train.journey_duration,
+        classes: classes,
+        raw_coaches: train.coaches // Keep original coach data for detailed booking
+      };
+    });
+  };
+
+  // Initialize seats count from normalized data
+  const initializeSeatsCount = (normalizedTrains) => {
+    const seatsData = {};
+    normalizedTrains.forEach(train => {
+      seatsData[train.train_id] = {};
+      train.classes.forEach(cls => {
+        seatsData[train.train_id][cls.class_name.toLowerCase()] = cls.available_seats;
+      });
+    });
+    return seatsData;
+  };
+
+  useEffect(() => {
+    // Simulate API call or data loading
+    const loadTrainData = () => {
+      // Process API response format
+      const normalizedData = normalizeApiResponse(sampleApiResponse);
+      setTrains(normalizedData);
+      setSeatsCount(initializeSeatsCount(normalizedData));
+    };
+
+    loadTrainData();
+  }, []);
+
+  // Method to switch route direction
+  const switchRoute = () => {
+    const temp = fromStation;
+    setFromStation(toStation);
+    setToStation(temp);
+  };
+
+  // Method to load API data (replace with your actual API call)
+  const loadApiData = async () => {
+    try {
+      // Replace this with your actual API call
+      // const response = await fetch('/api/trains');
+      // const apiData = await response.json();
+      
+      // For now using sample data
+      const normalizedData = normalizeApiResponse(sampleApiResponse);
+      setTrains(normalizedData);
+      setSeatsCount(initializeSeatsCount(normalizedData));
+    } catch (error) {
+      console.error('Error loading train data:', error);
+    }
+  };
+
+  // Scroll handling useEffect
+  useEffect(() => {
+    const body = document.body;
+    const html = document.documentElement;
+    const app = document.getElementById('root') || document.querySelector('#app');
+    
+    const originalBodyStyle = body.style.cssText;
+    const originalHtmlStyle = html.style.cssText;
+    const originalAppStyle = app ? app.style.cssText : '';
+    
+    body.style.cssText = `
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      overflow-x: hidden;
+      overflow-y: visible;
+      height: auto !important;
+      min-height: auto !important;
+      max-height: none !important;
+    `;
+    
+    html.style.cssText = `
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      overflow-x: hidden;
+      overflow-y: visible;
+      height: auto !important;
+      min-height: auto !important;
+      max-height: none !important;
+    `;
+
+    if (app) {
+      app.style.cssText = `
+        height: auto !important;
+        min-height: auto !important;
+        max-height: none !important;
+        overflow: visible !important;
+      `;
+    }
+
+    return () => {
+      body.style.cssText = originalBodyStyle;
+      html.style.cssText = originalHtmlStyle;
+      if (app) app.style.cssText = originalAppStyle;
+    };
+  }, []);
+
+  const handleBooking = (seatClass, train) => {
+    navigate('/buy-ticket', { 
+      state: { 
+        selectedTrain: train, 
+        selectedClass: seatClass,
+        fromStation,
+        toStation
+      } 
+    });
+    console.log('Selected Train:', train);
+    console.log(`Booking seat class: ${seatClass.class_name}`);
+  };
+
+  // Helper function to get available tickets
+  const getAvailableTickets = (train, className) => {
+    return seatsCount[train.train_id]?.[className.toLowerCase()] || 0;
+  };
+
+  return (
+    <div style={{ 
+      fontFamily: 'Arial, sans-serif',
+      width: '100%',
+      margin: '0',
+      padding: '20px 10px',
+      boxSizing: 'border-box',
+      backgroundColor: '#f5f5f5'
+    }}>
+      <div style={{
+        maxWidth: '800px',
+        margin: '0 auto',
+        width: '100%',
+        paddingBottom: '100px'
+      }}>
+        {/* API Info Panel */}
+        <div style={{
+          backgroundColor: '#e8f5e8',
+          border: '1px solid #4caf50',
+          borderRadius: '8px',
+          padding: '15px',
+          marginBottom: '20px'
+        }}>
+          <h3 style={{ margin: '0 0 10px 0', color: '#2e7d32' }}>API Data Info</h3>
+          <p style={{ margin: '5px 0', fontSize: '14px' }}>
+            Route: {fromStation} → {toStation}
+          </p>
+          <p style={{ margin: '5px 0', fontSize: '14px' }}>
+            Trains Loaded: {trains.length}
+          </p>
+          <p style={{ margin: '5px 0', fontSize: '14px' }}>
+            Journey Date: {sampleApiResponse.journey_date}
+          </p>
+          <p style={{ margin: '5px 0', fontSize: '14px' }}>
+            Route ID: {sampleApiResponse.route_id}
+          </p>
+          <button 
+            onClick={switchRoute}
+            style={{
+              backgroundColor: '#007bff',
+              color: 'white',
+              border: 'none',
+              padding: '8px 12px',
+              borderRadius: '4px',
+              cursor: 'pointer',
+              fontSize: '12px',
+              marginRight: '10px'
+            }}
+          >
+            Switch Route Direction
+          </button>
+          <button 
+            onClick={loadApiData}
+            style={{
+              backgroundColor: '#28a745',
+              color: 'white',
+              border: 'none',
+              padding: '8px 12px',
+              borderRadius: '4px',
+              cursor: 'pointer',
+              fontSize: '12px'
+            }}
+          >
+            Reload API Data
+          </button>
+        </div>
+
+        {trains.length === 0 ? (
+          <div style={{ 
+            textAlign: 'center', 
+            padding: '40px',
+            backgroundColor: '#fff',
+            borderRadius: '12px',
+            boxShadow: '0 4px 6px rgba(0,0,0,0.1)'
+          }}>
+            <p style={{ fontSize: '18px', color: '#666' }}>Loading trains...</p>
+          </div>
+        ) : (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+            {trains.map((train, index) => (
+              <div key={train.train_id || index} style={{ 
+                border: '2px solid #4a90e2', 
+                borderRadius: '12px', 
+                padding: '20px', 
+                backgroundColor: '#fff',
+                boxShadow: '0 4px 6px rgba(0,0,0,0.1)',
+                width: '100%',
+                boxSizing: 'border-box'
+              }}>
+                <header style={{ textAlign: 'center', marginBottom: '20px' }}>
+                  <h1 style={{ color: '#e74c3c', fontSize: '28px', margin: '0 0 8px 0', fontWeight: 'bold' }}>
+                    {train.train_name} ({train.train_id})
+                  </h1>
+                  
+                  <Link to={`/train-details?name=${encodeURIComponent(train.train_name)}&id=${train.train_id}`} 
+                        style={{ 
+                          color: '#4a90e2', 
+                          fontSize: '16px', 
+                          textDecoration: 'underline',
+                          cursor: 'pointer'
+                        }}>
+                    Train Details
+                  </Link>
+                </header>
+              
+                <section style={{ 
+                  backgroundColor: '#f8f9fa', 
+                  padding: '20px', 
+                  borderRadius: '8px', 
+                  marginBottom: '20px',
+                  border: '1px solid #e9ecef'
+                }}>
+                  <div style={{ 
+                    display: 'flex', 
+                    alignItems: 'center', 
+                    justifyContent: 'space-between',
+                    flexWrap: 'wrap',
+                    gap: '15px'
+                  }}>
+                    <div style={{ flex: '1', minWidth: '140px', textAlign: 'center' }}>
+                      <p style={{ margin: '0 0 8px 0', fontSize: '14px', color: '#666' }}><strong>Departure:</strong></p>
+                      <h2 style={{ 
+                        margin: '0 0 8px 0', 
+                        fontSize: '18px', 
+                        fontWeight: 'bold', 
+                        color: '#2c5282' 
+                      }}>{fromStation}</h2>
+                      <p style={{ margin: 0, fontSize: '14px', color: '#333' }}>
+                        {train.departure_time}
+                      </p>
+                    </div>
+                    
+                    <div style={{ 
+                      display: 'flex', 
+                      flexDirection: 'column', 
+                      alignItems: 'center',
+                      minWidth: '80px'
+                    }}>
+                      <div style={{ 
+                        fontSize: '24px', 
+                        color: '#4a90e2',
+                        marginBottom: '8px'
+                      }}>
+                        →
+                      </div>
+                      <div style={{ textAlign: 'center' }}>
+                        <p style={{ 
+                          margin: 0, 
+                          fontSize: '12px', 
+                          color: '#f39c12',
+                          fontWeight: 'bold'
+                        }}>Duration: {train.duration}</p>
+                      </div>
+                    </div>
+                    
+                    <div style={{ flex: '1', minWidth: '140px', textAlign: 'center' }}>
+                      <p style={{ margin: '0 0 8px 0', fontSize: '14px', color: '#666' }}><strong>Arrival:</strong></p>
+                      <h2 style={{ 
+                        margin: '0 0 8px 0', 
+                        fontSize: '18px', 
+                        fontWeight: 'bold', 
+                        color: '#2c5282' 
+                      }}>{toStation}</h2>
+                      <p style={{ margin: 0, fontSize: '14px', color: '#333' }}>
+                        {train.arriving_time}
+                      </p>
+                    </div>
+                  </div>
+                </section>
+                
+                <section>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '15px' }}>
+                    {train.classes.map((seatClass, seatIndex) => (
+                      <div key={seatIndex} style={{ 
+                        display: 'flex', 
+                        justifyContent: 'space-between', 
+                        alignItems: 'center',
+                        padding: '15px 20px',
+                        backgroundColor: '#fff',
+                        border: '1px solid #e9ecef',
+                        borderRadius: '8px',
+                        boxShadow: '0 2px 4px rgba(0,0,0,0.1)',
+                        flexWrap: 'wrap',
+                        gap: '10px'
+                      }}>
+                        <div style={{ flex: '1', minWidth: '120px' }}>
+                          <span style={{ fontWeight: 'bold', fontSize: '16px', color: '#333' }}>
+                            {seatClass.class_name}
+                          </span>
+                          <p style={{ margin: '5px 0 0 0', fontSize: '14px', color: '#006400' }}>
+                            Available Tickets: {seatClass.available_seats}
+                          </p>
+                          {seatClass.coach_numbers && (
+                            <p style={{ margin: '3px 0 0 0', fontSize: '12px', color: '#666' }}>
+                              Coaches: {seatClass.coach_numbers.join(', ')}
+                            </p>
+                          )}
+                        </div>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '15px' }}>
+                          <span style={{ fontSize: '18px', fontWeight: 'bold', color: '#006400' }}>
+                            ৳{seatClass.total_cost}
+                          </span>
+                          <button style={{
+                            backgroundColor: seatClass.available_seats > 0 ? '#006400' : '#ccc',
+                            color: 'white',
+                            border: 'none',
+                            padding: '10px 15px',
+                            borderRadius: '5px',
+                            cursor: seatClass.available_seats > 0 ? 'pointer' : 'not-allowed',
+                            fontSize: '14px',
+                            fontWeight: 'bold',
+                            whiteSpace: 'nowrap'
+                          }}
+                          onClick={() => seatClass.available_seats > 0 && handleBooking(seatClass, train)}
+                          disabled={seatClass.available_seats === 0}
+                          >
+                            {seatClass.available_seats > 0 ? 'Book Now' : 'Sold Out'}
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </section>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
+
+export default TicketBooking;

@@ -1,0 +1,80 @@
+.tickets-page {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  padding: 20px;
+  box-sizing: border-box;
+  overflow: hidden;
+  position: relative;
+}
+
+.tickets-scroll-container {
+  flex: 1;
+  overflow-y: auto;
+  margin-bottom: 100px; /* Enough space for buy button */
+  padding-right: 10px; 
+}
+
+
+
+.train-card {
+  margin-bottom: 20px;
+  border: 1px solid #ccc;
+  border-radius: 8px;
+  background-color: #f9f9f9;
+}
+
+.train-header {
+  padding: 12px;
+  font-weight: bold;
+  cursor: pointer;
+  display: flex;
+  justify-content: space-between;
+  background-color: #eee;
+  border-bottom: 1px solid #ccc;
+}
+
+.ticket-list {
+  padding: 10px;
+}
+
+.ticket-card {
+  display: flex;
+  align-items: flex-start;
+  margin: 10px 0;
+  padding: 10px;
+  background: white;
+  border: 1px solid #ddd;
+  border-radius: 6px;
+}
+
+.ticket-info {
+  margin-left: 10px;
+}
+
+.error-message {
+  color: red;
+  margin-bottom: 10px;
+}
+
+.buy-button-container {
+  position: fixed;
+  bottom: 20px;
+  right: 20px;
+  z-index: 999;
+}
+
+.buy-button {
+  background-color: #4CAF50;
+  color: white;
+  padding: 14px 28px;
+  font-size: 16px;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.buy-button:disabled {
+  background-color: #999;
+  cursor: not-allowed;
+}

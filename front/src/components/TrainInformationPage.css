@@ -1,0 +1,520 @@
+/* TrainInformationPage.css */
+
+/* --- General Page Layout --- */
+.train-info-page-container {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    background-color: #f0f2f5;
+    color: #333;
+    font-family: 'Segoe UI', 'Roboto', 'Helvetica Neue', Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+}
+
+/* --- Header Styles --- */
+.navbar {
+    background-color: #2E8B57; /* Dark green background (Sea Green) */
+    color: white;
+    padding: 15px 0;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+    flex-shrink: 0; /* Prevent shrinking */
+    display: flex; /* Use flexbox for internal layout */
+    justify-content: space-between; /* Space out items */
+    align-items: center; /* Vertically align items */
+    padding: 15px 40px; /* Add horizontal padding for content */
+}
+
+.nav-container {
+    display: flex;
+    align-items: center;
+    /* max-width: 1200px; Remove max-width here if the navbar itself is handling the width */
+    /* margin: 0 auto; */
+}
+
+.brand {
+    color: white;
+    text-decoration: none;
+    font-size: 1.8em;
+    font-weight: bold;
+    margin-right: 30px; /* Space between brand and nav links */
+}
+
+.nav-links {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    align-items: center;
+    gap: 20px;
+}
+
+.nav-links .nav-item {
+    color: white;
+    text-decoration: none;
+    font-weight: 500;
+    transition: color 0.3s ease;
+    padding: 5px 0;
+    position: relative;
+}
+
+.nav-links .nav-item:hover {
+    color: #90EE90; /* Light Green on hover */
+}
+
+.nav-links .nav-item.active {
+    color: #90EE90; /* Active link color */
+    font-weight: 600;
+}
+
+.nav-links .nav-item.active::after {
+    content: '';
+    position: absolute;
+    bottom: -5px;
+    left: 0;
+    width: 100%;
+    height: 2px;
+    background-color: #90EE90; /* Active indicator color */
+}
+
+.account-icon-container {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+}
+
+.account-icon-button {
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    width: 35px;
+    height: 35px;
+    background-color: rgba(255, 255, 255, 0.2); /* Slightly transparent white */
+    transition: background-color 0.2s ease;
+}
+
+.account-icon-button:hover {
+    background-color: rgba(255, 255, 255, 0.3);
+}
+
+/* --- Main Content Layout --- */
+.content-wrapper {
+    display: flex;
+    flex: 1; /* Allows it to grow and fill available space */
+    gap: 30px;
+    padding: 30px;
+    max-width: 1200px;
+    margin: 0 auto; /* Center content */
+}
+
+/* --- Left Panel: Train Selection --- */
+.train-selection-panel {
+    flex: 0 0 350px; /* Fixed width for the left panel */
+    background-color: white;
+    padding: 30px;
+    border-radius: 10px;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+    align-self: flex-start; /* Align to the top */
+    position: sticky; /* Makes it stick when scrolling */
+    top: 20px; /* Distance from the top */
+    height: fit-content; /* Only take as much height as content needs */
+}
+
+.panel-title {
+    color: #333;
+    margin-bottom: 25px;
+    font-size: 1.6em;
+    font-weight: 600;
+    text-align: center;
+}
+
+.input-group {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+}
+
+.input-label {
+    font-size: 0.9em;
+    color: #555;
+    margin-bottom: 5px;
+    font-weight: 500;
+    text-transform: uppercase;
+}
+
+.train-select-dropdown {
+    width: 100%;
+    padding: 12px 15px;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    font-size: 1em;
+    color: #333;
+    background-color: #fff;
+    cursor: pointer;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    -webkit-appearance: none; /* Remove default dropdown arrow */
+    -moz-appearance: none;
+    appearance: none;
+    background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23333' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3e%3cpath d='M6 9l4 4 4-4'/%3e%3c/svg%3e");
+    background-repeat: no-repeat;
+    background-position: right 15px center;
+    background-size: 16px;
+}
+
+.train-select-dropdown:focus {
+    border-color: #007bff;
+    box-shadow: 0 0 0 3px rgba(0, 123, 255, 0.25);
+    outline: none;
+}
+
+.search-btn {
+    background-color: #00a046;
+    color: white;
+    padding: 12px 25px;
+    border: none;
+    border-radius: 8px;
+    font-size: 1.1em;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.2s ease;
+    margin-top: 10px;
+}
+
+.search-btn:hover {
+    background-color: #008f3a;
+}
+
+.loading-indicator {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    justify-content: center;
+    font-size: 1em;
+    color: #007bff;
+    padding: 10px 0;
+}
+
+.loader-icon {
+    animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+}
+
+.error-message-inline {
+    color: #dc3545;
+    font-size: 0.85em;
+    text-align: center;
+    margin-top: 10px;
+}
+
+
+/* --- Right Panel: Train Details --- */
+.train-details-panel {
+    flex: 1; /* Takes remaining space */
+    background-color: white;
+    padding: 30px;
+    border-radius: 10px;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+    display: flex;
+    flex-direction: column;
+    align-items: center; /* Center content when no details */
+    justify-content: center; /* Center content when no details */
+    min-height: 400px; /* Minimum height for better appearance */
+}
+
+.loading-indicator-details {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 15px;
+    font-size: 1.2em;
+    color: #007bff;
+}
+
+.loader-icon.large {
+    font-size: 2em; /* Increase size of the loader icon */
+    width: 40px;
+    height: 40px;
+}
+
+.train-display-card {
+    width: 100%;
+}
+
+.train-card-header {
+    background-color: #f8f8f8;
+    padding: 20px;
+    border-radius: 8px;
+    margin-bottom: 25px;
+    text-align: center;
+    border: 1px solid #eee;
+    
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+}
+
+.train-card-name {
+    font-size: 2em;
+    color: #0056b3;
+    margin-bottom: 5px;
+    font-weight: 700;
+}
+
+.train-runs-on {
+    font-size: 0.95em;
+    color: #666;
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.day-label {
+    background-color: #e9e9e9;
+    padding: 4px 8px;
+    border-radius: 4px;
+    font-weight: 500;
+    color: #444;
+}
+
+.day-label.off-day {
+    background-color: #fcebeb;
+    color: #d9534f;
+    border: 1px solid #d9534f;
+}
+
+/* --- Total Journey Duration Display --- */
+.total-duration-display {
+    margin-top: 5px;
+    font-size: 1.1em;
+    font-weight: 600;
+    color: #007bff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 10px 15px;
+    background-color: #e6f2ff;
+    border-radius: 6px;
+    border: 1px solid #cce0ff;
+    width: fit-content;
+    margin-left: auto;
+    margin-right: auto;
+}
+
+.total-duration-display .clock-icon {
+    color: #0056b3;
+}
+
+
+/* --- Routes Section (Table) --- */
+.routes-section {
+    width: 100%;
+    margin-top: 20px;
+}
+
+.routes-title {
+    font-size: 1.5em;
+    color: #333;
+    margin-bottom: 15px;
+    text-align: center;
+    font-weight: 600;
+}
+
+.train-route-table-container {
+    width: 100%;
+    overflow-x: auto;
+    margin-top: 20px;
+}
+
+.train-route-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 15px;
+    background-color: #fcfcfc;
+    border-radius: 8px;
+    overflow: hidden;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
+}
+
+.train-route-table th,
+.train-route-table td {
+    padding: 12px 15px;
+    text-align: left;
+    font-size: 0.95em;
+    color: #333;
+    border-bottom: 1px solid #eee;
+}
+
+.train-route-table th {
+    background-color: #eef4f9;
+    color: #0056b3;
+    font-weight: 600;
+    text-transform: uppercase;
+    font-size: 0.9em;
+    letter-spacing: 0.5px;
+    border-bottom: 2px solid #ddd;
+}
+
+/* Remove bottom border from the last row */
+.train-route-table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+.train-route-table td.station-cell {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 500;
+    color: #222;
+}
+
+.train-route-table td .map-pin-icon {
+    color: #007bff;
+    flex-shrink: 0;
+}
+
+
+/* --- Messages (No Train Selected, Error) --- */
+.no-train-selected-message,
+.error-message-details {
+    text-align: center;
+    color: #666;
+    font-size: 1.1em;
+    padding: 20px;
+}
+
+.error-message-details {
+    color: #dc3545;
+    background-color: #f8d7da;
+    border: 1px solid #f5c6cb;
+    border-radius: 8px;
+    margin-top: 20px;
+}
+
+/* --- Footer --- */
+.page-footer {
+    text-align: center;
+    padding: 25px;
+    background-color: #333;
+    color: white;
+    font-size: 0.9em;
+    margin-top: 30px;
+}
+
+/* --- Responsive Adjustments --- */
+@media (max-width: 992px) {
+    .navbar {
+        flex-direction: column;
+        gap: 15px;
+        padding: 10px 20px;
+    }
+
+    .nav-links {
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 15px;
+    }
+
+    .account-icon-container {
+        margin-top: 10px;
+    }
+
+    .content-wrapper {
+        flex-direction: column;
+        gap: 20px;
+        padding: 20px;
+    }
+
+    .train-selection-panel {
+        flex: none;
+        width: 100%;
+        max-width: 400px;
+        margin: 0 auto;
+        position: static;
+        height: auto;
+    }
+
+    .train-details-panel {
+        padding: 25px;
+        min-height: auto;
+    }
+
+    .train-card-name {
+        font-size: 1.8em;
+    }
+
+    .train-runs-on {
+        font-size: 0.9em;
+    }
+
+    .routes-title {
+        font-size: 1.3em;
+    }
+
+    .train-route-table th,
+    .train-route-table td {
+        padding: 10px;
+        font-size: 0.9em;
+    }
+}
+
+@media (max-width: 768px) {
+    .navbar {
+        padding: 10px 15px;
+    }
+    .brand {
+        font-size: 1.5em;
+    }
+    .nav-links .nav-item {
+        font-size: 0.9em;
+    }
+}
+
+@media (max-width: 480px) {
+    .train-selection-panel {
+        padding: 20px;
+    }
+    .panel-title {
+        font-size: 1.4em;
+    }
+    .train-select-dropdown, .search-btn {
+        padding: 10px 12px;
+        font-size: 0.95em;
+    }
+    .train-details-panel {
+        padding: 20px;
+    }
+    .train-card-name {
+        font-size: 1.6em;
+    }
+    .train-runs-on {
+        flex-direction: column;
+        gap: 5px;
+        align-items: center;
+    }
+    .train-route-table th,
+    .train-route-table td {
+        padding: 8px;
+        font-size: 0.85em;
+    }
+    .train-route-table td.station-cell {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 2px;
+    }
+    .total-duration-display {
+        font-size: 1em;
+        padding: 8px 12px;
+    }
+}
