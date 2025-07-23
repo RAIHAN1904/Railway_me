@@ -280,6 +280,234 @@ END;
 $$ LANGUAGE plpgsql;
 
 
+select * from seat_bookings;
+
+
+select * from revenue_pattern();
+CREATE OR REPLACE FUNCTION revenue_pattern()
+RETURNS JSON AS $$
+BEGIN
+  RETURN json_build_object(
+    'daily', (
+      SELECT json_agg(json_build_object(
+        'time_interval', tb.label,
+        'total_revenue', COALESCE(rev.total_revenue, 0)
+      ) ORDER BY tb.bucket)
+      FROM (
+        VALUES
+          (0,  '00:00–03:59'),
+          (1,  '04:00–07:59'),
+          (2,  '08:00–11:59'),
+          (3,  '12:00–15:59'),
+          (4,  '16:00–19:59'),
+          (5,  '20:00–23:59')
+      ) AS tb(bucket, label)
+      LEFT JOIN (
+        SELECT
+          floor(EXTRACT(HOUR FROM booking_time) / 4) AS bucket,
+          SUM(fare_paid) AS total_revenue
+        FROM seat_bookings
+        WHERE DATE(booking_time) = CURRENT_DATE
+          AND booking_status = 'CONFIRMED'
+          AND is_refund = false
+        GROUP BY bucket
+      ) AS rev ON tb.bucket = rev.bucket
+    ),
+
+    'weekly', (
+      SELECT json_agg(json_build_object(
+        'weekday', wd.label,
+        'total_revenue', COALESCE(rev.total_revenue, 0)
+      ) ORDER BY wd.dow)
+      FROM (
+        VALUES
+          (0, 'Sunday'),
+          (1, 'Monday'),
+          (2, 'Tuesday'),
+          (3, 'Wednesday'),
+          (4, 'Thursday'),
+          (5, 'Friday'),
+          (6, 'Saturday')
+      ) AS wd(dow, label)
+      LEFT JOIN (
+        SELECT
+          EXTRACT(DOW FROM booking_time)::int AS dow,
+          SUM(fare_paid) AS total_revenue
+        FROM seat_bookings
+        WHERE booking_time >= CURRENT_DATE - INTERVAL '6 days'
+          AND booking_status = 'CONFIRMED'
+          AND is_refund = false
+        GROUP BY dow
+      ) AS rev ON wd.dow = rev.dow
+    )
+  );
+END;
+$$ LANGUAGE plpgsql;
+
+select * from seat_bookings;
+select * from seats;
+select * from coaches;
+
+select * from seat_bookings sb 
+join seats s on sb.seat_id = s.seat_id
+join coaches c on s.coach_id = c.coach_id; 
+select * from tickets_sold();
+
+
+select * from sold_by_class();
+drop function sold_by_class();
+CREATE OR REPLACE FUNCTION sold_by_class()
+RETURNS JSONB AS $$
+DECLARE
+    daily_data  JSONB;
+    weekly_data JSONB;
+BEGIN
+    -- Daily aggregation
+    SELECT jsonb_object_agg(coach_type, count) INTO daily_data
+    FROM (
+        SELECT c.coach_type, COUNT(*) AS count
+        FROM seat_bookings sb
+        JOIN seats s ON sb.seat_id = s.seat_id
+        JOIN coaches c ON s.coach_id = c.coach_id
+        WHERE sb.travel_date = CURRENT_DATE
+        GROUP BY c.coach_type
+    ) sub;
+
+    -- Weekly aggregation
+    SELECT jsonb_object_agg(coach_type, count) INTO weekly_data
+    FROM (
+        SELECT c.coach_type, COUNT(*) AS count
+        FROM seat_bookings sb
+        JOIN seats s ON sb.seat_id = s.seat_id
+        JOIN coaches c ON s.coach_id = c.coach_id
+        WHERE sb.travel_date >= CURRENT_DATE - INTERVAL '6 days'
+        GROUP BY c.coach_type
+    ) sub;
+
+    -- Combine into one JSON
+    RETURN jsonb_build_object(
+        'daily',  COALESCE(daily_data, '{}'::jsonb),
+        'weekly', COALESCE(weekly_data, '{}'::jsonb)
+    );
+END;
+$$ LANGUAGE plpgsql;
+
+
+select * from recent_bookings();
+CREATE OR REPLACE FUNCTION recent_bookings()
+RETURNS jsonb
+LANGUAGE plpgsql
+AS $$
+DECLARE
+    result_json jsonb;
+BEGIN
+    WITH latest_booking_per_pnr AS (
+        SELECT DISTINCT ON (sb.pnr)
+            p.first_name || ' ' || p.last_name AS full_name,
+            sb.booking_time,
+            sb.fare_paid,
+            s1.name AS source_station_name,
+            s2.name AS destination_station_name
+        FROM passengers p
+        JOIN seat_bookings sb ON p.passenger_id = sb.passenger_id
+        JOIN routes r ON sb.route_id = r.route_id
+        JOIN stations s1 ON r.source_id = s1.station_id
+        JOIN stations s2 ON r.destination_id = s2.station_id
+        WHERE sb.booking_status = 'CONFIRMED' AND sb.is_refund = false
+        ORDER BY sb.pnr, sb.booking_time DESC
+    ),
+    top5 AS (
+        SELECT * FROM latest_booking_per_pnr
+        ORDER BY booking_time DESC
+        LIMIT 5
+    )
+    SELECT jsonb_build_object(
+        'recent_bookings',
+        jsonb_agg(
+            jsonb_build_object(
+                'full_name', full_name,
+                'booking_time', to_char(booking_time AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'),
+                'fare_paid', fare_paid::text,
+                'source_station_name', source_station_name,
+                'destination_station_name', destination_station_name
+            )
+        )
+    )
+    INTO result_json
+    FROM top5;
+
+    IF result_json IS NULL THEN
+        result_json := '{"recent_bookings": []}'::jsonb;
+    END IF;
+
+    RETURN result_json;
+END;
+$$;
+
+
+
+
+select * from booking_pattern();
+CREATE OR REPLACE FUNCTION booking_pattern()
+RETURNS JSON AS $$
+BEGIN
+  RETURN json_build_object(
+    'daily', (
+      SELECT json_agg(json_build_object(
+        'time_interval', tb.label,
+        'total_bookings', COALESCE(bp.total_bookings, 0)
+      ) ORDER BY tb.bucket)
+      FROM (
+        VALUES
+          (0,  '00:00–03:59'),
+          (1,  '04:00–07:59'),
+          (2,  '08:00–11:59'),
+          (3,  '12:00–15:59'),
+          (4,  '16:00–19:59'),
+          (5,  '20:00–23:59')
+      ) AS tb(bucket, label)
+      LEFT JOIN (
+        SELECT
+          floor(EXTRACT(HOUR FROM booking_time) / 4) AS bucket,
+          COUNT(*) AS total_bookings
+        FROM seat_bookings
+        WHERE DATE(booking_time) = CURRENT_DATE
+          AND booking_status = 'CONFIRMED'
+        GROUP BY bucket
+      ) AS bp ON tb.bucket = bp.bucket
+    ),
+
+    'weekly', (
+      SELECT json_agg(json_build_object(
+        'weekday', wd.label,
+        'total_bookings', COALESCE(bp.total_bookings, 0)
+      ) ORDER BY wd.dow)
+      FROM (
+        VALUES
+          (0, 'Sunday'),
+          (1, 'Monday'),
+          (2, 'Tuesday'),
+          (3, 'Wednesday'),
+          (4, 'Thursday'),
+          (5, 'Friday'),
+          (6, 'Saturday')
+      ) AS wd(dow, label)
+      LEFT JOIN (
+        SELECT
+          EXTRACT(DOW FROM booking_time)::int AS dow,
+          COUNT(*) AS total_bookings
+        FROM seat_bookings
+        WHERE booking_time >= CURRENT_DATE - INTERVAL '6 days'
+          AND booking_status = 'CONFIRMED'
+          AND is_refund = false
+        GROUP BY dow
+      ) AS bp ON wd.dow = bp.dow
+    )
+  );
+END;
+$$ LANGUAGE plpgsql;
+
+
 
 -- Simplified and more reliable seat availability check
 CREATE OR REPLACE FUNCTION check_seat_availability(
@@ -297,12 +525,100 @@ BEGIN
     WHERE sb.seat_id = p_seat_id 
     AND sb.travel_date = p_travel_date
     AND sb.route_id = p_route_id
-    AND sb.booking_status = 'CONFIRMED';
+    AND sb.booking_status = 'CONFIRMED'
+    and sb.is_refund = 'false';
     
     RETURN is_available;
 END;
 $$ LANGUAGE plpgsql;
 
+select * from top_performing_stations();
+
+SELECT * from top_routes();
+
+CREATE OR REPLACE FUNCTION top_routes()
+RETURNS JSON AS $$
+BEGIN
+  RETURN json_build_object(
+    'daily', (
+      SELECT json_agg(route_data)
+      FROM (
+        SELECT
+          CONCAT(src.name, ' → ', dest.name) AS route_name,
+          COUNT(b.booking_id) AS total_seats_booked,
+          SUM(b.fare_paid) AS total_revenue
+        FROM seat_bookings b
+        JOIN routes r ON b.route_id = r.route_id
+        JOIN stations src ON r.source_id = src.station_id
+        JOIN stations dest ON r.destination_id = dest.station_id
+        WHERE b.travel_date = CURRENT_DATE
+          AND b.booking_status = 'CONFIRMED'
+        GROUP BY src.name, dest.name
+        ORDER BY total_revenue DESC
+      ) AS route_data
+    ),
+    'weekly', (
+      SELECT json_agg(route_data)
+      FROM (
+        SELECT
+          CONCAT(src.name, ' → ', dest.name) AS route_name,
+          COUNT(b.booking_id) AS total_seats_booked,
+          SUM(b.fare_paid) AS total_revenue
+        FROM seat_bookings b
+        JOIN routes r ON b.route_id = r.route_id
+        JOIN stations src ON r.source_id = src.station_id
+        JOIN stations dest ON r.destination_id = dest.station_id
+        WHERE b.travel_date >= CURRENT_DATE - INTERVAL '6 days'
+          AND b.booking_status = 'CONFIRMED'
+        GROUP BY src.name, dest.name
+        ORDER BY total_revenue DESC
+      ) AS route_data
+    )
+  );
+END;
+$$ LANGUAGE plpgsql;
+
+
+CREATE OR REPLACE FUNCTION top_performing_stations()
+RETURNS JSON AS $$
+BEGIN
+  RETURN json_build_object(
+    'daily', (
+      SELECT json_agg(station_data)
+      FROM (
+        SELECT
+          s.name AS station_name,
+          COUNT(b.booking_id) AS total_seats_booked,
+          SUM(b.fare_paid) AS total_revenue
+        FROM seat_bookings b
+        JOIN routes r ON b.route_id = r.route_id
+        JOIN stations s ON r.source_id = s.station_id
+        WHERE b.travel_date = CURRENT_DATE
+          AND b.booking_status = 'CONFIRMED'
+          and b.is_refund = 'false'
+        GROUP BY s.name
+        ORDER BY total_revenue DESC
+      ) AS station_data
+    ),
+    'weekly', (
+      SELECT json_agg(station_data)
+      FROM (
+        SELECT
+          s.name AS station_name,
+          COUNT(b.booking_id) AS total_seats_booked,
+          SUM(b.fare_paid) AS total_revenue
+        FROM seat_bookings b
+        JOIN routes r ON b.route_id = r.route_id
+        JOIN stations s ON r.source_id = s.station_id
+        WHERE b.travel_date >= CURRENT_DATE - INTERVAL '6 days'
+          AND b.booking_status = 'CONFIRMED'
+        GROUP BY s.name
+        ORDER BY total_revenue DESC
+      ) AS station_data
+    )
+  );
+END;
+$$ LANGUAGE plpgsql;
 
 
 SELECT * from search_all_seats_with_status(587, '2025-07-01', 'ac_b') limit 1510;
@@ -335,11 +651,24 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql;
 
+select * from passengers;
+select * from routes;
+select * from stations;
 
 select * from routes where source_id = 71 and destination_id = 76; -- dhaka to domar
 select * from stations;
 select * from get_seats(768, '2025-08-01');
+select * from seat_bookings order by booking_time desc limit 5;
 
+select p.passenger_id, p.first_name || ' ' || p.last_name as full_name,
+    sb.booking_time, sb.fare_paid, s1.name as source_station_name,
+    s2.name as destination_station_name
+    from passengers p
+    join seat_bookings sb on p.passenger_id = sb.passenger_id
+    join routes r on sb.route_id = r.route_id
+    join stations s1 on r.source_id = s1.station_id
+    join stations s2 on r.destination_id = s2.station_id
+    order by sb.booking_time desc limit 5;
 
 
 

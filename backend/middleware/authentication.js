@@ -1,4 +1,5 @@
-// middleware/auth.js
+
+// middleware/authentication.js
 const jwt = require('jsonwebtoken');
 const jwtSecret = process.env.JWT_SECRET_KEY; // IMPORTANT: Use a strong secret from environment variables
 
